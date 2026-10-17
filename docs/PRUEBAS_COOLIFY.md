@@ -24,6 +24,8 @@ Si persiste el rechazo, revisar Application → Manifest/Service Workers en DevT
 
 ## Activar MySQL
 
+Para configurar los nuevos secretos del administrador y probar el formulario, seguir [KANBAN_EDT_Y_SEGURIDAD.md](./KANBAN_EDT_Y_SEGURIDAD.md). El login no necesita MySQL; demografía y recepción de eventos sí.
+
 Configurar variables de **ejecución** en Coolify:
 
 ```dotenv

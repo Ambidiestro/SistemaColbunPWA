@@ -44,5 +44,17 @@ useSeoMeta({ description: 'Explora las cuatro estaciones de realidad aumentada d
       </UContainer>
     </header>
     <main><NuxtPage /></main>
+    <footer class="border-t border-default">
+      <UContainer class="flex flex-wrap gap-6 py-4">
+        <NuxtLink
+          to="/privacidad"
+          class="inline-flex min-h-11 items-center underline"
+        >Privacidad</NuxtLink>
+        <NuxtLink
+          to="/admin/login"
+          class="inline-flex min-h-11 items-center underline"
+        >Administración</NuxtLink>
+      </UContainer>
+    </footer>
   </UApp>
 </template>

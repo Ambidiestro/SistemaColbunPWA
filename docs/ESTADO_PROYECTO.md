@@ -12,6 +12,8 @@ Actualizado: 17-10-2026. Documento para compartir con la otra IA; describe el c�
 | Docker / Coolify | Dockerfile revisado, lockfile congelado, controles de pnpm en YAML, `.dockerignore` y ejecución sin privilegios. Pendiente construir esta revisión en Coolify. |
 | Pasaporte | `/pasaporte`, UUID exclusivamente local, visitas y respuestas en IndexedDB. Detectar un target registra la visita sin duplicarla. |
 | Telemetría | Cola IndexedDB, escritura atómica con progreso, lotes de 50, reintentos y confirmación antes de borrar. API validada e inserción idempotente por `eventId`. |
+| Administrador | Login/logout con scrypt, cookie sellada HttpOnly/Secure/SameSite, expiración y revocación. Middleware Nitro protege `/api/admin/**`. Una cuenta/instancia; configurar secretos. |
+| Demografía | `/datos` opcional, borrador local separado, `/privacidad` y endpoint con opciones cerradas. Guarda día chileno sin UUID ni hora; conexión MySQL pendiente. |
 | Descarga de estaciones | `/descargas`: estima cuota/tamaños sin duplicar el pez, descarga motores y recursos, solicita persistencia y verifica cachés antes de habilitar el inicio. |
 | Catálogo | `app/data/estaciones.ts`, incluido en el bundle offline. Cuatro estaciones, un GLB compartido y cuatro `.mind`. |
 | Visor AR | `/estacion/[id]` valida archivos, motor y precache antes de montar `ArViewer.client.vue`; muestra recuperación si falta contenido. |
@@ -36,8 +38,8 @@ Actualizado: 17-10-2026. Documento para compartir con la otra IA; describe el c�
 3. **MySQL:** configurar `DATABASE_URL`, aplicar migración en BD vacía y comprobar recepción/reenvío de eventos contra MySQL real. Incorporar límites de frecuencia en proxy/API antes de exposición masiva; la API ya limita tamaño, tipo y forma de los datos.
 4. **Trivias:** completar preguntas, opciones A–D y pantalla de respuesta. La persistencia está preparada; no hay todavía contenido de trivia ni puntuación. El visitante no necesita una sesión autenticada de administrador.
 5. **Métricas:** desarrollar agregación y retención de `ColaTelemetria`. El UUID del visitante no se transmite: estos eventos cuentan acciones, no visitantes únicos ni respuestas finales vinculadas por persona. La sincronización requiere la aplicación abierta/visible; no se promete ejecución con la aplicación cerrada.
-6. **Demografía y privacidad:** formulario opcional, rangos, separación de progreso/UUID, agregación y supresión de grupos pequeños, retención/borrado y revisión del aviso/base jurídica, incluidos menores. No declarar anonimización irreversible solo por eliminar UUID.
-7. **Administración:** autenticación de administradores en servidor, autorización en cada API, CMS/versionado de estaciones y panel de métricas agregadas. Ocultar páginas mediante middleware de cliente no protege una API.
+6. **Demografía y privacidad:** formulario y endpoint implementados. Pendientes agregación y supresión de grupos pequeños, justificación de conservación sin plazo y revisión institucional/base jurídica, incluidos menores e infraestructura. No declarar anonimización irreversible solo por eliminar UUID.
+7. **Administración:** autenticación y protección Nitro implementadas. Configurar secretos y probar en Coolify; después CMS/versionado, métricas agregadas y, si se requiere, múltiples cuentas/roles.
 8. **Validación final:** detección y escala de modelos en terreno, ≥30 FPS, reconocimiento <2 s, batería/memoria, contraste al sol, controles ≥44 px, prueba de sincronización/carga del informe y auditoría de red sin imágenes de cámara. Cero defectos críticos antes de entregar.
 
 ## Información necesaria para el siguiente paso
@@ -61,11 +63,14 @@ Eventos disponibles: `salir`, `detectado(id)`, `perdido(id)` y `error(mensaje)`.
 
 ## Verificación realizada
 
-- 28 pruebas automatizadas: las 18 originales de descargas/AR y 10 nuevas sobre persistencia, transacciones, duplicados, lotes/reintentos, contrato de datos y manifiesto/iconos.
+- 34 pruebas automatizadas: descargas/AR, persistencia, transacciones, duplicados, lotes, manifiesto/iconos y 6 pruebas nuevas de contraseñas, sesiones, límites y demografía.
 - ESLint sin errores. Comprobación TypeScript/Vue sin errores de tipos, con aviso pendiente de resolución del plugin `vue-router/volar/sfc-route-blocks`.
-- Build Nuxt correcto con pasaporte y endpoint integrados; precache de aplicación 651,81 KiB. Motores pesados separados y excluidos de ese precache. La descarga AR completa se mide aparte.
+- Build Nuxt correcto con autenticación y formulario integrados. Motores pesados separados del precache. La descarga AR completa se mide aparte.
+- Prueba HTTP aislada de cookies, 401, origen cruzado, revocación, límites y contrato demográfico; formulario/borrador/redirección revisados en navegador. No se probó escritura en MySQL real.
 - Servidor compilado: manifiesto, tres iconos PWA y SW responden 200 con tipos correctos. API: lote inválido/datos extra → 400, cuerpo mayor de 16 KiB → 413, BD sin configurar → 503.
 - Se retiró la dependencia de fuentes externas. Permanece un aviso del build Windows sobre `cache-driver.mjs` de Nitro; comprobar también el despliegue en la VM.
 - Pendientes: instalación tras redesplegar, matriz completa de pruebas móviles, imagen Docker revisada y conexión/migración MySQL real. **No se declara listo para producción.**
 
 Referencia de versiones: [instalación oficial MindAR](https://hiukim.github.io/mind-ar-js-doc/installation/).
+
+Revisión del tablero, EDT, Figma y configuración de esta entrega: [KANBAN_EDT_Y_SEGURIDAD.md](./KANBAN_EDT_Y_SEGURIDAD.md).

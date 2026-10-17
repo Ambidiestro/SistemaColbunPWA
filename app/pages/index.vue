@@ -23,6 +23,12 @@ useSeoMeta({ title: 'Angostura AR | Explora el recorrido' })
       >
         Preparar recorrido
       </UButton>
+      <p>
+        <NuxtLink
+          to="/datos"
+          class="inline-flex min-h-11 items-center underline"
+        >Participar en la encuesta opcional</NuxtLink>
+      </p>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
       <UCard

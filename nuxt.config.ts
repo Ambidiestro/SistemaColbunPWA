@@ -28,6 +28,7 @@ export default defineNuxtConfig({
     '/sw.js': { headers: { 'cache-control': 'no-cache' } },
     '/manifest.webmanifest': { headers: { 'cache-control': 'no-cache' } },
     '/admin/**': { headers: { 'cache-control': 'no-store' } },
+    '/admin': { headers: { 'cache-control': 'no-store' } },
     '/api/**': { headers: { 'cache-control': 'no-store' } }
   },
   compatibilityDate: '2026-06-30',

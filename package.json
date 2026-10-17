@@ -13,7 +13,8 @@
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate deploy",
-    "test": "node --test tests/offline/*.test.ts tests/ar/*.test.ts tests/pwa/*.test.ts",
+    "admin:hash": "node scripts/admin-hash.mjs",
+    "test": "node --test tests/offline/*.test.ts tests/ar/*.test.ts tests/pwa/*.test.ts tests/server/*.test.ts",
     "test:offline": "node --test tests/offline/*.test.ts",
     "test:ar": "node --test tests/ar/recursos.test.ts"
   },
