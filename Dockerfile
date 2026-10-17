@@ -7,11 +7,11 @@ RUN npm install -g pnpm@12.11.2
 
 WORKDIR /app
 
-# 1. Instalar dependencias (leerá automáticamente las reglas del .npmrc)
+# 1. Instalar dependencias forzando la desactivación de bloqueo exótico
 FROM base AS dependencies
 COPY package.json pnpm-lock.yaml .npmrc ./
 RUN rm -f pnpm-workspace.yaml
-RUN pnpm install
+RUN pnpm install --config.block-exotic-subdeps=false
 
 # 2. Compilar aplicación Nuxt 4 y cliente Prisma
 FROM base AS build
