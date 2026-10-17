@@ -1,0 +1,1702 @@
+
+--- PAGE 1 ---
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Evaluación Sumativa N°1: Informe de Diagnostico de 
+Necesidades TI y Propuesta Conceptual para Parque 
+Angostura (Colbún) 
+ 
+ 
+ 
+ 
+ 
+ 
+ASIGNATURA: Proyecto Integrado 
+PROFESOR: Juan Pablo Contreras Bustos 
+INTEGRANTES: Martín Alejandro Mellado Novoa, Benjamín Ariel Morales Figueroa, Benjamín Octavio 
+Proboste Herrera y Joaquín Andrés Vasquez Saavedra 
+CARRERA: Analista Programador 
+FECHA: viernes, 28 de agosto de 2026 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 2 ---
+ 
+ 
+ 
+Contenido 
+Evaluación Sumativa N°1: Informe de Diagnostico de Necesidades TI y Propuesta Conceptual para 
+Parque Angostura (Colbún) .......................................................................................................................... 1 
+1 Introducción ............................................................................................................................................ 3 
+1.1 Contexto del Negocio y Análisis del Entorno ................................................................................. 3 
+1.2 Diagnóstico de la Brecha Tecnológica ............................................................................................ 3 
+1.3 Oportunidad Estratégica: Arquitectura WebAR y PWA ................................................................. 3 
+2 Levantamiento y Diagnóstico de Necesidades TI .................................................................................... 4 
+2.1 Mapa de Actores y Partes Interesadas (Stakeholders) .................................................................. 4 
+2.2 Necesidades Tecnológicas Priorizadas ........................................................................................... 5 
+3 Historias de Usuario ................................................................................................................................ 6 
+4 Matriz de Requerimientos de Software .................................................................................................. 9 
+4.1 Requerimientos Funcionales (RF) .................................................................................................. 9 
+4.2 Requerimientos No Funcionales (RNF) ........................................................................................ 12 
+5 Metodología TI y Planificación de Trabajo ............................................................................................ 14 
+5.1 Selección y Justificación del Enfoque Metodológico ................................................................... 14 
+5.2 Organización y responsabilidades del equipo.............................................................................. 15 
+5.3 Priorización y gestión de tareas ................................................................................................... 15 
+5.4 Iteraciones de trabajo ejecutadas en entorno local .................................................................... 16 
+6 Seguridad de la Información, Ética y Ciudadanía Digital ....................................................................... 17 
+6.1 Clasificación y Minimización de Datos ......................................................................................... 17 
+6.2 Procesamiento Local de Cámara y Derechos de Menores .......................................................... 18 
+6.3 Seguridad en Almacenamiento y Sincronización ......................................................................... 18 
+7 Análisis de Costos, Infraestructura y Escalabilidad ............................................................................... 19 
+7.1 Arquitectura Tecnológica Propuesta ........................................................................................... 19 
+7.2 Estimación de Costos Operacionales (OPEX) ............................................................................... 20 
+8 Conclusiones .......................................................................................................................................... 21 
+9 Linkografía ............................................................................................................................................. 22 
+10 Anexos .............................................................................................................................................. 23 
+10.1 Anexo A: Matriz de Versiones y Dependencias del Stack Tecnológico ........................................ 23 
+ 
+ 
+
+--- PAGE 3 ---
+ 
+ 
+ 
+1 Introducción 
+El presente informe constituye el diagnóstico de necesidades de Tecnologías de la Información (TI) y la 
+formulación de una propuesta conceptual de software para el Centro de Visitantes Angostura (Museo de la 
+Energía), operado por la empresa generadora Colbún en la Región del Biobío. 
+La presente propuesta corresponde a una solución conceptual cuya viabilidad técnica fue explorada 
+mediante prototipos y pruebas ejecutadas en un entorno local controlado. Estas validaciones no 
+constituyen un despliegue productivo en el Centro de Visitantes , sino una etapa preliminar destinada a 
+comprobar la factibilidad de componentes como el reconocimiento WebAR, la persistencia local, la 
+sincronización de eventos y la arquitectura propuesta. 
+1.1 Contexto del Negocio y Análisis del Entorno 
+El Parque Angostura articula la generación hidroeléctrica sustentable con el turismo ecológico y pedagógico 
+en las comunas de Quilaco y Santa Bárbara. Su Centro de Visitantes aborda cinco ejes temáticos: el ciclo del 
+agua, la flora y fauna nativa del río Biobío, la historia constructiva de la central hidroeléctrica, los programas 
+de conservación y reforestación, y el patrimonio turístico territorial. 
+1.2 Diagnóstico de la Brecha Tecnológica 
+Aunque las instalaciones cuentan con maquetas físicas y paneles estáticos de alto valor, el modelo 
+operativo sufre de ceguera de datos analíticos. La administración de Colbún no dispone de mecanismos 
+para cuantificar los flujos reales de visitantes, medir el tiempo de retención por sala ni evaluar el impacto 
+educativo de cada exhibición de forma continua. 
+1.3 Oportunidad Estratégica: Arquitectura WebAR y PWA 
+Para resolver esta brecha sin imponer barreras de entrada a los turistas (evitando la descarga de 
+aplicaciones móviles pesadas desde tiendas digitales), la solución se estructura bajo un modelo BYOD (Bring 
+Your Own Device) mediante WebAR (Realidad Aumentad a en la Web) integrada en una Progressive  Web 
+App (PWA). Mediante el escaneo de un código QR en los paneles físicos, el visitante interactúa con modelos 
+3D y retos didácticos desde el navegador móvil. Este canal opera con tolerancia a desconexión (Offline -
+First) y actúa como el motor de captura d e telemetría anonimizada para la toma de decisiones 
+empresariales de Colbún. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 4 ---
+ 
+ 
+ 
+2 Levantamiento y Diagnóstico de Necesidades TI 
+2.1 Mapa de Actores y Partes Interesadas (Stakeholders) 
+ 
+ 
+• Visitantes (Estudiantes y Familias): Requieren acceso inmediato a contenidos interactivos 3D sin 
+registros extensos, consumo excesivo de datos móviles ni instalaciones obligatorias. 
+ 
+• Guías y Educadores del Parque: Necesitan herramientas que dinamicen el recorrido escolar sin 
+generar retrasos operativos durante la mediación pedagógica. 
+ 
+ 
+• Personal de Mantenimiento Físico: Custodian los marcadores ópticos e impresiones físicas en salas 
+y senderos. 
+ 
+• Administración del Centro (Colbún): Demanda métricas automatizadas (afluencia, retención, 
+estaciones críticas) para justificar inversiones y optimizar la museografía. 
+ 
+ 
+• Equipo de Asuntos Comunitarios: Utiliza los indicadores para medir el impacto social y educativo 
+del parque en la cuenca del Biobío. 
+ 
+• Área TI y Encargados de Contenido: Requieren una infraestructura desacoplada, segura, de bajo 
+costo operacional y que permita actualizar recursos 3D sin intervenir el código base. 
+ 
+Actores del Proyecto
+USUARIOS FINALES
+• Visitantes (Jóvenes/Escolares)
+• Familias y Adultos
+FACILITADORES EN TERRENO
+• Guías / Educadores
+• Personal de Mantenimiento Físico
+NEGOCIO (TOMA DECISIÓN)
+• Administración Centro Angostura
+• Equipo de Comunidades (RSE Colbún)
+SOPORTE Y CONTINUIDAD
+• Área TI (Infraestr.)
+• Encargados de Contenidos / 
+Museografía
+
+--- PAGE 5 ---
+ 
+ 
+ 
+2.2 Necesidades Tecnológicas Priorizadas 
+A partir del análisis de los actores y tras el pivote hacia una arquitectura Web (WebAR / PWA) para eliminar 
+la fricción de uso, se desprenden las siguientes necesidades críticas: 
+N1. Acceso digital sin fricción: Los visitantes requieren acceder rápidamente a contenidos interactivos sin 
+necesidad de instalar aplicaciones móviles ni realizar procesos extensos de registro. La solución propuesta 
+considera el acceso mediante códigos QR y tecnologías web compatibles con dispositivos móviles. 
+ 
+N2. Continuidad de la experiencia ante problemas de conectividad : El sistema debe permitir que el 
+visitante continúe utilizando las funcionalidades principales y conserve su progreso incluso cuando exista 
+baja o nula conectividad. Para ello, se propone un enfoque Offline -First con almacenamiento local y 
+sincronización posterior. 
+ 
+N3. Registro de interacción para fines analíticos : La administración requiere obtener indicadores sobre 
+estaciones visitadas, tiempo aproximado de interacción y progreso dentro de la experiencia, evitando la 
+recopilación de información personal identificable. 
+ 
+N4. Protección de la privacidad de los visitantes : Considerando la presencia frecuente de estudiantes y 
+menores de edad, la plataforma debe minimizar la recopilación de datos y evitar registros innecesarios. La 
+solución utilizará identificadores temporales y anónimos exclusivamente para fines técnicos y analíticos. 
+ 
+N5. Actualización desacoplada de contenidos: Los encargados de contenido requieren modificar recursos 
+pedagógicos y activos digitales sin depender de cambios directos en el código fuente de la aplicación. La 
+arquitectura deberá permitir la administración separada de contenidos y recursos. 
+ 
+N6. Infraestructura escalable y de bajo costo operacional: La solución debe poder atender aumentos en la 
+cantidad de visitantes sin requerir una infraestructura compleja o costosa, utilizando servicios y 
+componentes que permitan crecer progresivamente según la demanda. 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 6 ---
+ 
+ 
+ 
+3 Historias de Usuario 
+ 
+Identifica
+dor 
+Rol Característica / 
+Funcionalidad 
+Razón / Resultado Criterio de aceptación 
+HU-01 Como visitante 
+(estudiante/turista) 
+… 
+Quiero e scanear 
+un código QR con 
+mi teléfono para 
+ingresar 
+directamente a la 
+experiencia AR 
+desde el 
+navegador web. 
+Para interactuar 
+con el contenido 
+pedagógico sin 
+gastar plan de 
+datos ni esperar 
+descargas desde 
+tiendas de 
+aplicaciones. 
+1. La URL 
+proporcionada por 
+el código QR se 
+ejecuta en Google 
+Chrome (Android) y 
+Apple Safari (iOS). 
+2. La interfaz inicial 
+solicita permiso de 
+cámara mediante el 
+diálogo estándar de 
+la Web API nativa. 
+3. El tiempo de carga 
+de los recursos 
+base de la interfaz 
+no supera los 3 
+segundos en redes 
+4G estándar. 
+HU-02 Como visitante del 
+parque. 
+Quiero apuntar la 
+cámara hacia los 
+paneles ilustrados 
+de las cinco 
+estaciones 
+temáticas. 
+Para visualizar 
+modelos 3D 
+interactivos 
+(turbina, pez 
+nativo, central 
+hidroeléctrica, 
+árbol, mapa) 
+superpuestos en el 
+entorno. 
+ 
+ 
+1. El motor de visión 
+computacional 
+reconoce el 
+marcador impreso 
+en menos de 2 
+segundos bajo 
+iluminación normal 
+de sala. 
+2. El modelo 3D se 
+renderiza con 
+iluminación 
+ambiental y 
+animación fluida a 
+un mínimo de 30 
+FPS. 
+3. Al tocar el modelo o 
+el panel 
+emergente, se 
+despliega la ficha 
+pedagógica 
+respectiva. 
+
+--- PAGE 7 ---
+ 
+ 
+HU-03 Como turista 
+recorriendo 
+sectores de baja o 
+nula cobertura de 
+red móvil. 
+Quiero que la 
+aplicación 
+continúe 
+registrando mis 
+insignias y 
+tiempos de visita 
+en el 
+almacenamiento 
+local de mi 
+teléfono. 
+Para no perder mi 
+progreso del 
+recorrido 
+interactivo al 
+transitar por áreas 
+aisladas del parque. 
+ 
+ 
+1. Los eventos de 
+interacción se 
+almacenan en 
+IndexedDB cuando 
+no existe 
+conectividad. 
+2. La interfaz 
+permanece 
+funcional y permite 
+seguir 
+desbloqueando 
+retos en modo 
+fuera de línea. 
+3. Al reestablecerse la 
+conexión, la cola de 
+telemetría se 
+despacha 
+automáticamente 
+hacia el servidor sin 
+bloquear la 
+navegación del 
+usuario. 
+HU-04 Como padre, 
+apoderado o 
+docente a cargo de 
+una delegación 
+escolar. 
+Quiero que el 
+sistema no exija 
+cuentas, 
+contraseñas, 
+correos 
+electrónicos, 
+números 
+telefónicos ni 
+fotografías de los 
+menores. 
+Para tener la 
+certeza de que la 
+privacidad e 
+integridad de los 
+estudiantes está 
+protegida durante 
+la actividad. 
+1. La plataforma no 
+despliega ningún 
+formulario de 
+registro ni captura 
+datos de 
+identificación 
+personal (PII). 
+2. El sistema asigna un 
+identificador de 
+sesión 
+alfanumérico 
+aleatorio y 
+anónimo (ej. ANG -
+9F2B). 
+3. Se presenta un 
+aviso de privacidad 
+visible indicando el 
+uso exclusivo de 
+almacenamiento 
+local para métricas 
+pedagógicas. 
+ 
+ 
+HU-05 Como 
+administrador del 
+Centro de 
+Quiero acceder a 
+un panel 
+administrativo 
+Para analizar la 
+afluencia, los 
+tiempos de 
+1. El acceso al panel 
+exige autenticación 
+segura mediante 
+
+--- PAGE 8 ---
+ 
+ 
+Visitantes 
+Angostura 
+(Colbún). 
+protegido con 
+métricas 
+cuantitativas por 
+sala. 
+permanencia 
+promedio y las salas 
+con mayor 
+interacción, 
+fundamentando la 
+toma de decisiones. 
+credenciales 
+administrativas 
+validadas. 
+2. La interfaz presenta 
+tablas y tarjetas de 
+KPIs consolidadas a 
+partir de la 
+telemetría enviada 
+por los visitantes. 
+3. El panel permite 
+actualizar las 
+métricas en tiempo 
+real mediante 
+peticiones 
+asíncronas. 
+HU-06 Como encargado de 
+contenidos o 
+museografía del 
+Centro de 
+Visitantes 
+Angostura 
+Quiero actualizar 
+la información 
+pedagógica y los 
+recursos digitales 
+asociados a cada 
+estación 
+Para mantener el 
+contenido vigente 
+sin depender de 
+modificaciones 
+directas en el 
+código fuente de la 
+aplicación. 
+1. Un usuario 
+autorizado puede 
+modificar la 
+información 
+descriptiva 
+asociada a una 
+estación. 
+2. El sistema permite 
+reemplazar o 
+actualizar recursos 
+digitales asociados 
+a una estación sin 
+modificar la lógica 
+principal de la 
+aplicación. 
+3. Los cambios 
+publicados se 
+reflejan en la 
+experiencia del 
+visitante después 
+de la actualización 
+correspondiente de 
+los recursos. 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 9 ---
+ 
+ 
+ 
+4 Matriz de Requerimientos de Software 
+4.1 Requerimientos Funcionales (RF) 
+ 
+ID Módulo Fuente Prioridad Descripción del 
+Requerimiento 
+Justificación de 
+Negocio 
+Criterio de 
+Aceptación (Test 
+QA) 
+RF-01 WebAR 
+Scanner 
+N1 – 
+Acceso 
+digital sin 
+fricción / 
+Visitantes 
+Alta desplegar paneles 
+interactivos flotantes 
+con información de la 
+flora/fauna (ej. aves 
+locales, peces). 
+Es el núcleo 
+interactivo para 
+modernizar los 
+letreros físicos del 
+parque sin usar 
+papel. 
+Al enfocar el 
+marcador, el 
+modelo 3D y su 
+letrero informativo 
+se renderizan sobre 
+la imagen en 
+menos de 2 
+segundos. 
+RF-02 Gamifica
+ción 
+(Pasapor
+te) 
+N3 – 
+Registro 
+de 
+interacció
+n / 
+Visitantes 
+Baja El sistema debe 
+permitir al usuario 
+desbloquear y 
+coleccionar una 
+"insignia digital" 
+interactiva cada vez 
+que complete una zona 
+específica del parque. 
+Fomenta que los 
+estudiantes y 
+familias recorran 
+todas las 
+estaciones, 
+aumentando el 
+tiempo de 
+retención. 
+Al cerrar el panel de 
+una zona, la UI 
+muestra una 
+animación de 
+"Insignia Obtenida" 
+y el contador del 
+Pasaporte suma 1. 
+
+--- PAGE 10 ---
+ 
+ 
+RF-03 Trazabili
+dad 
+Offline 
+N2 – 
+Continuid
+ad de la 
+experienci
+a 
+Alta El sistema debe 
+registrar las zonas 
+visitadas y las insignias 
+obtenidas 
+guardándolas en la 
+base de datos local del 
+navegador (IndexedDB) 
+cuando no haya señal 
+de internet. 
+Evita que el 
+usuario pierda su 
+progreso del 
+pasaporte al 
+entrar a zonas sin 
+cobertura (ej. 
+caverna de 
+máquinas). 
+Al desactivar los 
+datos móviles, el 
+usuario puede 
+seguir ganando 
+insignias y el 
+sistema las guarda 
+localmente. 
+RF-04 Autentic
+ación 
+Admin 
+Administr
+ación / 
+Seguridad 
+Alta El sistema debe 
+proveer un portal de 
+inicio de sesión para los 
+administrativos de 
+Colbún, guardando el 
+token de sesión en una 
+cookie 
+Permite a los 
+administradores 
+acceder al sistema 
+sin tener que 
+loguearse 
+repetidamente 
+durante el día. 
+Tras ingresar 
+credenciales 
+válidas, el token se 
+guarda en el 
+navegador y la 
+sesión persiste al 
+recargar la página. 
+RF-05 Dashboa
+rd 
+Analítico 
+N3 – 
+Necesidad 
+de 
+indicador
+es 
+Alta El sistema debe incluir 
+un panel de control 
+(Dashboard) que 
+consolide las zonas más 
+visitadas, tiempos 
+promedio e insignias 
+completadas. 
+Otorga a Colbún la 
+inteligencia de 
+negocio necesaria 
+para evaluar el 
+éxito de cada 
+estación del 
+museo. 
+El administrador 
+visualiza gráficos de 
+barras actualizados 
+con la telemetría 
+sincronizada por 
+los visitantes. 
+
+--- PAGE 11 ---
+ 
+ 
+RF-06 Administ
+ración de 
+Contenid
+os 
+N5 – 
+Actualizac
+ión 
+desacopla
+da 
+Media El sistema debe 
+permitir a usuarios 
+autorizados 
+administrar la 
+información y los 
+recursos digitales 
+asociados a las 
+estaciones del Centro 
+de Visitantes sin 
+requerir 
+modificaciones directas 
+al código fuente de la 
+aplicación. 
+Reduce la 
+dependencia del 
+equipo técnico 
+para actualizar 
+contenidos 
+pedagógicos y 
+permite mantener 
+la experiencia 
+vigente frente a 
+cambios en la 
+información, 
+actividades o 
+recursos digitales. 
+Un usuario 
+autorizado puede 
+actualizar la 
+información 
+asociada a una 
+estación y 
+reemplazar un 
+recurso digital 
+mediante el 
+módulo de 
+administración. Los 
+cambios publicados 
+quedan disponibles 
+para los visitantes 
+sin necesidad de 
+modificar o 
+recompilar la lógica 
+principal de la 
+aplicación. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 12 ---
+ 
+ 
+ 
+4.2 Requerimientos No Funcionales (RNF) 
+ 
+ID Categoría Fuente Prioridad Descripción del 
+Requerimiento 
+Justificación de 
+Negocio 
+Criterio de 
+Aceptación (Test 
+QA) 
+RNF-
+01 
+Accesibilidad 
+(WCAG) 
+Visitantes / 
+Inclusión 
+Media La interfaz gráfica 
+(textos, botones y 
+letreros 
+interactivos) debe 
+cumplir 
+estrictamente con 
+el estándar WCAG 
+2.1 Nivel AA. 
+Asegura que 
+adultos mayores o 
+personas con 
+discapacidad visual 
+puedan leer la 
+información en 
+pantallas con 
+reflejo. 
+Las herramientas 
+de auditoría (ej. 
+Lighthouse) 
+marcan un 
+contraste 
+mínimo de 4.5:1 
+en textos y los 
+botones miden al 
+menos 44x44px. 
+RNF-
+02 
+Rendimiento 
+(Batería) 
+Experiencia 
+de usuario 
+Bajo El motor WebAR  
+debe pausar el 
+procesamiento de 
+la cámara cuando 
+el usuario 
+minimice el 
+navegador o 
+bloquee el 
+teléfono. 
+Evita el drenaje 
+severo de batería y 
+el 
+sobrecalentamient
+o del dispositivo 
+durante recorridos 
+de 45 minutos. 
+Al cambiar de 
+pestaña en el 
+navegador, el 
+uso de CPU de la 
+web cae a 0% y la 
+cámara se apaga 
+temporalmente. 
+RNF-
+03 
+Rendimiento 
+(Carga) 
+N1 – Acceso 
+sin fricción 
+Alto El peso total inicial 
+de la aplicación 
+(archivos base de 
+la PWA) no debe 
+superar los 3 MB, 
+excluyendo los 
+modelos 3D que 
+se cargan bajo 
+demanda. 
+Los turistas suelen 
+usar redes 3G/4G 
+inestables en zonas 
+rurales; descargas 
+pesadas causan 
+abandono 
+temprano. 
+El First 
+Contentful Paint  
+(FCP) de la 
+página de 
+bienvenida 
+ocurre en menos 
+de 1.5 segundos 
+en redes móviles 
+estándar. 
+
+--- PAGE 13 ---
+ 
+ 
+RNF-
+04 
+Escalabilidad N6 – 
+Infraestruct
+ura 
+escalable 
+Alto La arquitectura 
+del sistema debe 
+soportar picos de 
+al menos 500 
+solicitudes de 
+sincronización 
+durante períodos 
+de alta 
+concurrencia, 
+manteniendo la 
+disponibilidad del 
+servicio y 
+evitando pérdidas 
+de eventos de 
+telemetría. 
+El parque puede 
+recibir 
+delegaciones 
+escolares y grupos 
+numerosos, 
+generando 
+momentos en que 
+múltiples 
+dispositivos 
+intenten 
+sincronizar 
+información de 
+manera 
+simultánea. La 
+solución debe 
+responder 
+adecuadamente 
+ante estos 
+aumentos 
+temporales de 
+demanda. 
+Mediante una 
+prueba de carga, 
+la API debe 
+procesar un 
+volumen de 
+hasta 500 
+solicitudes de 
+sincronización en 
+un escenario de 
+alta 
+concurrencia, 
+manteniendo 
+respuestas HTTP 
+exitosas y sin 
+pérdida de 
+eventos 
+registrados. 
+RNF-
+05 
+Seguridad de 
+Datos 
+N4 – 
+Privacidad 
+Media La recolección de 
+métricas del 
+turista no debe 
+capturar 
+identificadores 
+personales (PII) en 
+ninguna 
+circunstancia. 
+Protege la 
+privacidad de los 
+menores de edad y 
+exime a la empresa 
+de complejos 
+cumplimientos 
+legales de 
+protección de 
+datos. 
+La base de datos 
+de telemetría 
+audita que solo 
+existen IDs 
+generados 
+aleatoriamente 
+(ej. user -8f92a) 
+sin vinculación a 
+RUT. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 14 ---
+ 
+ 
+ 
+5 Metodología TI y Planificación de Trabajo 
+5.1 Selección y Justificación del Enfoque Metodológico 
+Para definir la metodología de trabajo se evaluaron distintos enfoques considerando las características del 
+proyecto, el tamaño del equipo, el contexto académico y la incertidumbre técnica asociada a la 
+implementación de tecnologías como WebAR, funcionamie nto Offline -First, persistencia local y 
+sincronización de eventos. 
+Enfoque Ventajas Limitaciones para el proyecto 
+Cascada Permite una planificación 
+estructurada y una 
+documentación definida desde 
+las etapas iniciales 
+Presenta menor flexibilidad 
+frente a problemas o cambios 
+detectados durante las pruebas 
+técnicas 
+Scrum Permite organizar el trabajo en 
+ciclos cortos, realizar revisiones 
+frecuentes y adaptar prioridades 
+Su aplicación formal requiere 
+una estructura de roles y una 
+participación continua del 
+Product Owner, condiciones que 
+no se encuentran 
+completamente presentes en el 
+contexto académico del proyecto 
+Kanban Facilita la visualización de tareas, 
+la priorización y la adaptación 
+continua del flujo de trabajo 
+No establece por sí mismo 
+iteraciones temporales ni ciclos 
+formales de revisión 
+Enfoque ágil adaptado Permite combinar la 
+planificación de tareas, 
+iteraciones cortas, validación 
+técnica y adaptación continua 
+según los resultados obtenidos 
+Requiere coordinación y 
+responsabilidad compartida 
+entre los integrantes del equipo 
+ 
+A partir de esta evaluación, se seleccionó un enfoque ágil adaptado basado en prácticas de Scrum y Kanban. 
+Esta decisión permite organizar el trabajo mediante iteraciones cortas, priorización de tareas y revisión 
+continua de los resultados, sin depender de  una aplicación estricta de todos los roles y eventos definidos 
+por un marco ágil formal. 
+La metodología fue adaptada al contexto académico del proyecto. Las necesidades identificadas durante el 
+diagnóstico, las historias de usuario y los requerimientos priorizados fueron utilizados como base para 
+organizar las actividades y determinar el orden de desarrollo y validación de los distintos componentes. 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 15 ---
+ 
+ 
+ 
+5.2 Organización y responsabilidades del equipo 
+Distribuimos las responsabilidades de acuerdo con las competencias y actividades necesarias para 
+desarrollar y validar la propuesta. La organización se realizó mediante responsabilidades técnicas y 
+funcionales, en lugar de utilizar estrictamente los roles formales de Scrum. 
+ORGANIZACIÓN DEL EQUIPO DE TRABAJO 
+Integrante Responsabilidad principal Responsabilidad Técnica 
+Benjamín Morales F. Coordinación técnica, 
+arquitectura de la solución y 
+desarrollo Full-Stack 
+Coordinación técnica y gestión 
+de tareas , Implementación del 
+motor WebAR (MindAR.js) y 
+persistencia  
+Benjamín Proboste H. Desarrollo de funcionalidades y 
+pruebas 
+Backend (Nuxt/Nitro) y Prisma  
+(Base de datos – MySQL) 
+Joaquín Vásquez S. Diseñador UX/UI y validación de 
+requerimientos 
+Definición de Historias de 
+Usuario, accesibilidad y UI 
+Martin Mellado N. Integración, desarrollo y 
+validación técnica 
+Pruebas de integración local, 
+anonimización y telemetría 
+ 
+*IMPORTANTE: La priorización de las tareas se realizó de manera colaborativa por el equipo, utilizando 
+como referencia las necesidades identificadas durante el diagnóstico, las historias de usuario y la prioridad 
+definida para cada requerimiento. Las actividades de mayor prioridad se abordaron primero, especialmente 
+aquellas relacionadas con la validación técnica de la experiencia WebAR, el funcionamiento Offline -First y 
+el almacenamiento y sincronización de eventos. 
+5.3 Priorización y gestión de tareas 
+La priorización de las actividades se realizó utilizando como referencia las necesidades tecnológicas 
+identificadas durante el diagnóstico, las historias de usuario y la prioridad asignada a cada requerimiento. 
+Las tareas de mayor prioridad fueron abordadas inicialmente, especialmente aquellas relacionadas con la 
+validación de la experiencia WebAR, el funcionamiento Offline-First, la persistencia local y la sincronización 
+de eventos. 
+Para visualizar el estado del trabajo se utilizó una organización basada en un flujo de tareas pendientes, en 
+desarrollo, en validación y completadas. Esto permitió identificar bloqueos, distribuir responsabilidades y 
+realizar ajustes cuando las pruebas técnicas evidenciaron la necesidad de modificar una decisión o actividad 
+previamente planificada. 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 16 ---
+ 
+ 
+ 
+5.4 Iteraciones de trabajo ejecutadas en entorno local 
+El desarrollo y validación de la propuesta se organizaron en iteraciones cortas de trabajo. Cada iteración 
+estuvo orientada a implementar o validar un conjunto específico de funcionalidades y decisiones técnicas. 
+Al finalizar cada iteración, el equipo revisó los resultados obtenidos, identificó problemas y determinó los 
+ajustes necesarios para las actividades posteriores. Este proceso permitió reducir la incertidumbre técnica 
+y evitar avanzar hacia componentes dependientes sin contar previamente con una validación preliminar. 
+Las iteraciones ejecutadas se enfocaron principalmente en los siguientes objetivos: 
+Iteración Objetivo principal Resultado esperado 
+Iteración 1 Configuración inicial y estructura 
+del proyecto 
+Base funcional de la aplicación y 
+navegación inicial 
+Iteración 2 Validación del reconocimiento 
+WebAR 
+Detección y visualización inicial 
+de contenido interactivo 
+Iteración 3 Implementación de persistencia 
+local 
+Almacenamiento del progreso y 
+eventos sin conexión 
+Iteración 4 Validación de sincronización Envío de eventos pendientes al 
+recuperar conectividad 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 17 ---
+ 
+ 
+ 
+6 Seguridad de la Información, Ética y Ciudadanía Digital 
+6.1 Clasificación y Minimización de Datos 
+El proyecto aplica el principio de Minimización de Datos exigido por estándares internacionales de 
+privacidad y regulaciones nacionales. La plataforma prescinde por diseño de identificadores personales. 
+• Ley N° 21.719 (Regula la Protección y el Tratamiento de los Datos Personales y Crea la Agencia de 
+Protección de Datos Personales): 
+o Principio de Proporcionalidad y Minimización: La ley exige que solo se traten los datos 
+estrictamente necesarios para el propósito explícito. La plataforma aplica Privacy by Design 
+prescindiendo por completo de datos personales identificables (PII) como No mbre, RUT, 
+correo electrónico o teléfono. 
+o Tratamiento de Datos de Menores de Edad: Al recibir delegaciones escolares continuas, la 
+solución evita el tratamiento ilícito o no consentido de datos de niños, niñas y adolescentes 
+(NNA), suprimiendo formularios de registro e inicio de sesión para el público general. 
+o Transparencia y Deber de Información: Se dispone de un aviso claro de privacidad en el 
+inicio de la experiencia web que informa sobre el uso técnico y estadístico del 
+almacenamiento local (IndexedDB). 
+• Ley N° 19.628 (Sobre Protección de la Vida Privada): 
+o Licitud y Finalidad: Define que los datos recolectados deben ser específicos y legítimos, 
+limitándose a la telemetría pedagógica y analítica de uso del Centro de Visitantes. 
+• Ley N° 21.663 (Ley Marco de Ciberseguridad): 
+o Seguridad desde el Diseño (Security by Design): Implementación de controles técnicos para 
+garantizar la confidencialidad, integridad y disponibilidad del sistema. 
+o Cifrado en Tránsito y Gestión de Acceso: Uso forzado de protocolos HTTPS/TLS 1.3 y 
+autenticación administrativa robusta con cookies cifradas para prevenir accesos no 
+autorizados a las métricas del parque. 
+ 
+DATOS PROHIBIDOS (NO CAPTURADOS) DATOS TÉCNICOS REGISTRADOS 
+• Nombres y Apellidos 
+• Rol Único Nacional (RUT) 
+• Correo Electrónico y Teléfono 
+• Transmisión o Grabación de Cámara 
+• Ubicación por Coordenadas GPS 
+• ID de Sesión Aleatorio (ANG-XXXX) 
+• Identificador de Estación Visitada 
+• Duración de Interacción (segundos) 
+• Estado Booleano de Insignia Lograda 
+• Marca de Tiempo del Evento (ISO UTC) 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 18 ---
+ 
+ 
+ 
+6.2 Procesamiento Local de Cámara y Derechos de Menores 
+El feed de la cámara del usuario se procesa estrictamente en la memoria RAM del navegador cliente 
+mediante WebAssembly para la detección de patrones matemáticos de contraste. En ningún momento se 
+transmiten fotogramas, videos ni capturas visuales hacia servidores externos, mitigando riesgos relativos a 
+la privacidad de menores de edad en visitas escolares. 
+6.3 Seguridad en Almacenamiento y Sincronización 
+• Sesiones Administrativas Cifradas: El acceso al Dashboard utiliza cookies firmadas y cifradas en el 
+servidor mediante el módulo nuxt -auth-utils y reduce el riesgo de ataques asociados a 
+manipulación de sesiones 
+• Control de Orígenes Cruzados (CORS): El bucket de almacenamiento Cloudflare R2 restringe los 
+métodos HTTP a solo lectura (GET, HEAD) con encabezados controlados. 
+• Idempotencia en Base de Datos: Para prevenir la duplicación de métricas cuando la señal fluctúa, 
+la API procesa las inserciones en la base de datos relacional mediante operaciones transaccionales 
+vinculadas al identificador temporal del visitante. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 19 ---
+ 
+ 
+ 
+7 Análisis de Costos, Infraestructura y Escalabilidad 
+7.1 Arquitectura Tecnológica Propuesta 
+La arquitectura conceptual se define utilizando Nuxt/Nitro, Prisma, MariaDB y Cloudflare  R2. Para el 
+despliegue productivo se evaluaron distintas alternativas de infraestructura, considerando costo, 
+escalabilidad y complejidad operacional. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Visitante (BYOD)
+(1) Escanea QR / Carga 
+WebAR (PWA)
+(2) Descarga Assets 3D 
+(.GLB) y Targets
+[ Cloudflare R2 (CDN) ]
+(Zero Egress Cost)
+(3) Sincroniza 
+Telemetría (JSON)
+[ Backend Nuxt / Nitro 
+]
+(Prisma ORM)
+[ Base de Datos 
+MariaDB ]
+
+--- PAGE 20 ---
+ 
+ 
+ 
+7.2 Estimación de Costos Operacionales (OPEX) 
+Los servicios de infraestructura indicados representan alternativas de despliegue y costos preliminares, no 
+componentes simultáneos de la arquitectura. 
+Componente Plataforma / Servicio Rol en la Solución Costo Estimado 
+Mensual 
+Almacenamiento 3D y 
+CDN 
+Cloudflare R2 Distribución de modelos 
+.glb y marcadores .mind 
+sin cobros por 
+transferencia de datos 
+salientes. 
+$0.00 USD (Tier 
+gratuito: 10 GB 
+almacenamiento / 10M 
+lecturas). 
+Aplicación y API REST Vercel / Railway / VPS / 
+Hostinger 
+Ejecución del servidor 
+Nuxt 4 (Nitro Engine) y 
+renderizado del 
+Dashboard. 
+$0.00 - $5.00 USD (Tier 
+básico o instancia 
+compartida). 
+Base de Datos 
+Relacional 
+Supabase / Hostinger Persistencia de 
+estaciones, sesiones 
+anonimizadas y eventos 
+de telemetría. 
+$0.00 - $9.00 USD 
+(Instancia en la nube o 
+contenedor Docker). 
+Dominio y Certificados Cloudflare DNS + SSL  / 
+Hostinger 
+Enrutamiento seguro 
+bajo subdominio y 
+cifrado TLS 1.3. 
+Depende de la 
+extensión de dominio. 
+Normalmente $10.00 - 
+$18.00 USD 
+Total Estimado   $18.00 a $25.00 USD / 
+mes 
+ 
+Nota: Los costos indicados corresponden a una estimación preliminar basada en los planes y condiciones 
+considerados durante la elaboración del informe y pueden variar según consumo, proveedor y condiciones 
+comerciales. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 21 ---
+ 
+ 
+ 
+8 Conclusiones 
+El diagnóstico de necesidades de TI realizado para el Centro de Visitantes Angostura de Colbún demuestra 
+la viabilidad técnica, operativa y estratégica de transformar un modelo museográfico tradicional en una 
+experiencia inmersiva e interactiva. La adopción de una arquitectura basada en Realidad Aumentada Web 
+(WebAR) bajo el enfoque de Progressive Web App (PWA) resuelve con eficacia las principales barreras de 
+entrada del usuario final al permitir un acceso inmediato mediante códigos QR en modalidad BYOD, 
+erradicando la fricción que supondría obligar a la instalación de aplicaciones móviles pesadas en un entorno 
+de paso rápido. Asimismo, la integración de capacidades tolerantes a desconexión mediante estrategias 
+Offline-First responde de forma directa a la realidad geográfica cordillerana del parque, garantizando la 
+continuidad de la experiencia en zonas sin cobertura de red y posibilitando una captura sistemática de 
+telemetría que puede reducir la falta de información  que afectaba la toma de decisiones de la 
+administración. 
+Desde la perspectiva ética, legal y de gobernanza, la propuesta considera principios y controles orientados 
+a alinearse con el marco regulatorio chileno aplicable , integrando la Ley N° 21.719 sobre Protección de 
+Datos Personales, la Ley N° 19.628 sobre Protección de la Vida Privada y la Ley N°  21.663 Marco de 
+Ciberseguridad. Mediante la aplicación de principios de minimización de datos y privacidad desde el diseño 
+(Privacy by Design), el sistema procesa el flujo óptico de la cámara exclusivamente en la memoria local del 
+dispositivo y genera identificadores de sesión aleatorios y anónimos, lo que salvaguarda la integridad y los 
+derechos digitales de los visitantes, con especial énfasis en las delegaciones de menores de edad. La 
+planificación ejecutada mediante un enfoque ágil adaptado, basado en prácticas de Scrum y Kanban en un 
+entorno de desarrollo y validación local permitió mitigar la incertidumbre técnica a través de ciclos 
+iterativos tempranos, asegurando una arquitectura desacoplada basada en servicios cloud de bajo costo 
+operacional y alta escalabilidad que optimiza las inversiones de Colbún y sienta bases sólidas para las fases 
+posteriores de implementación y despliegue en terreno. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 22 ---
+ 
+ 
+ 
+9 Linkografía 
+Angostura del Biobío. (s.f.). Angostura del Biobío Quilaco – Santa Bárbara. https://angosturadelbiobio.cl 
+Angostura del Biobío. (s.f.). Centro de Visitantes Angostura. https://angosturadelbiobio.cl/?p=4383 
+Angostura del Biobío (s.f.). Colbún – Central Angostura. https://angosturadelbiobio.cl/?page_id=4085 
+Colbún. (2024, 5 de diciembre). Central y Parque Angostura celebran su primera década con casi un millón 
+y medio de visitas y 600 emprendimientos incubados. https://www.colbun.cl 
+Biblioteca del Congreso Nacional de Chile (BCN). (2024). Ley N° 21.719: Regula la protección y el tratamiento 
+de los datos personales y crea la Agencia de Protección de Datos Personales.  
+https://www.bcn.cl/leychile/navegar?idNorma=1209272 
+Biblioteca del Congreso Nacional de Chile (BCN). (2024). Ley N° 21.663: Ley Marco de Ciberseguridad.  
+https://www.bcn.cl/leychile/navegar?idNorma=1202434 
+Biblioteca del Congreso Nacional de Chile (BCN). (1999). Ley N° 19.628: Sobre protección de la vida privada. 
+https://www.bcn.cl/leychile/navegar?idNorma=141599 
+MindAR. (s.f.). MindAR. https://hiukim.github.io/mind-ar-js-doc/ 
+Cloudflare. (2026). Cloudflare R2. https://www.cloudflare.com/es-es/developer-platform/products/r2/ 
+World Wide Web Consortium (W3C). (202 5). Web Content Accessibility Guidelines (WCAG) 2.1.  
+https://www.w3.org/TR/WCAG21/ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 23 ---
+ 
+ 
+ 
+10 Anexos 
+10.1 Anexo A: Matriz de Versiones y Dependencias del Stack Tecnológico 
+Capa / 
+Módulo 
+Tecnología / 
+Librería 
+Versión 
+Exacta 
+Justificación y Rol 
+en la Arquitectura 
+URL 
+Framewo
+rk Base  / 
+PWA 
+Nuxt 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+HTML5 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+CSS3 
+(Tailwind) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+V4.5.2 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Estándar 
+W3C / 
+Living 
+Standard 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Estándar 
+W3C / 
+Flexbox & 
+Backdrop 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Framework full -
+stack para el 
+frontend, 
+enrutamiento, 
+renderizado PWA y 
+gestión de estado 
+reactivo. 
+ 
+ 
+Marcado 
+semántico, 
+definición de la 
+escena declarativa 
+3D (<a -scene>), 
+incrustación de 
+canvas WebGL y 
+acceso nativo a APIs 
+de cámara 
+(MediaDevices). 
+ 
+ 
+Maquetación 
+responsiva, 
+adaptación a 
+pantallas móviles, 
+efectos de 
+desenfoque 
+translúcido 
+(backdrop-filter) en 
+tarjetas flotantes y 
+diseño táctil 
+optimizado. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+https://nuxt.com 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+https://developer.mozilla.org/es/docs/
+Web/HTML 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+https://developer.mozilla.org/es/docs/
+Web/CSS 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 24 ---
+ 
+ 
+JavaScript ECMAScri
+pt 2022+ 
+(ES6+) 
+ 
+Control asíncrono 
+(async/await, 
+fetch), 
+manipulación 
+dinámica del DOM 
+de A -Frame, 
+manejo de eventos 
+de visión 
+(targetFound/targe
+tLost) y 
+almacenamiento en 
+navegador. 
+https://developer.mozilla.org/es/docs/
+Web/JavaScript 
+ 
+Backend 
+y API 
+Engine 
+Nitro V2.13.4 
+(Core 
+Nuxt 4) 
+Servidor 
+desacoplado para 
+exponer endpoints 
+REST 
+(/api/telemetry/sy
+nc), procesamiento 
+asíncrono y 
+middlewares. 
+https://nuxt.com/docs/4.x/api/kit/nitro 
+ 
+Motor de 
+Visión 
+WebAR 
+MindAR.js 
+(mindar-
+image-
+aframe) 
+V1.2.2 Reconocimiento 
+óptico de imágenes 
+(Image Tracking) 
+procesado en 
+navegador vía 
+WebAssembly/We
+bGL. 
+https://hiukim.github.io/mind-ar-js-
+doc/ 
+ 
+Framewo
+rk 3D 
+Declarati
+vo 
+A-Frame V1.4.2 Renderizado 3D de 
+entidades, luces, 
+cámaras e 
+integración directa 
+del canvas WebGL 
+con el DOM HTML. 
+https://hiukim.github.io/mind-ar-js-
+doc/installation#aframe-installation 
+ 
+Animació
+n y Extras 
+3D 
+Aframe-
+extras 
+V6.1.1 Controlador de 
+animaciones 
+esqueléticas para 
+modelos 
+tridimensionales 
+(animation-mixer). 
+https://cdn.jsdelivr.net/gh/donmccurdy
+/aframe-extras@v6.1.1/dist/aframe-
+extras.min.js 
+ 
+Persisten
+cia ORM 
+Prisma ORM V8 Modelado de datos 
+tipado, generación 
+de migraciones y 
+capa de acceso a 
+base de datos 
+relacional. 
+https://www.prisma.io/docs/guides/fra
+meworks/nuxt 
+ 
+
+--- PAGE 25 ---
+ 
+ 
+Base de 
+Datos 
+Prisma  
+MySQL 
+(prisma/adap
+ter-mariadb 
+V7.10.0 Almacenamiento 
+relacional de 
+sesiones anónimas, 
+catálogo de salas y 
+eventos de 
+telemetría. 
+https://www.prisma.io/docs/orm/v7/co
+re-concepts/supported-
+databases/mysql 
+ 
+Segurida
+d de 
+Sesión 
+Nuxt-auth-
+utils 
+V0.5.30 Gestión de cookies 
+de sesión cifradas y 
+firmadas en 
+servidor (HttpOnly, 
+SameSite=Lax) para 
+administración. 
+https://nuxt.com/modules/auth-utils 
+ 
+Almacena
+miento 
+Cloud 
+Cloudflare R2 API S3 -
+Compatib
+le (CDN-
+URL) 
+Distribución global 
+de modelos .glb y 
+archivo 
+targets_v1.mind 
+con costo cero de 
+salida (Zero Egress). 
+https://www.cloudflare.com/es-
+es/developer-platform/products/r2/ 
+ 
+Infraestru
+ctura 
+Cloud / 
+Servidor 
+Hostinger 
+(Nuxt 
+Hosting) 
+Node.js 
+Runtime 
+Administr
+ado 
+(v20+) 
+Alternativa de 
+despliegue para la 
+aplicación Nuxt 4 
+(Nitro Engine) con 
+soporte nativo para 
+SSR/SSG, gestión de 
+certificados SSL 
+automáticos y 
+administración de 
+base de datos 
+MySQL/phpMyAdm
+in centralizada en 
+un único panel. 
+https://www.hostinger.com/es/web-
+apps-hosting/nuxt-hosting 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 26 ---
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 

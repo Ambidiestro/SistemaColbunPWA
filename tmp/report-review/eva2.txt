@@ -1,0 +1,633 @@
+
+
+
+
+
+
+
+
+
+
+Evaluación Sumativa N°2: Informe de diseño de solución, prototipos o wireframes, modelo de datos, plan de pruebas y defensa técnica grupal para Parque Angostura (Colbún)
+
+
+
+
+
+
+ASIGNATURA: Proyecto Integrado
+PROFESOR: Juan Pablo Contreras Bustos
+INTEGRANTES: Martín Alejandro Mellado Novoa, Benjamín Ariel Morales Figueroa, Benjamín Octavio Proboste Herrera y Joaquín Andrés Vasquez Saavedra
+CARRERA: Analista Programador
+FECHA: miércoles, 7 de octubre de 2026
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Introducción
+El presente informe expone el diseño integral de la solución de software desarrollada para el Centro de Visitantes Angostura (Colbún). A partir del diagnóstico de necesidades y el levantamiento de requerimientos realizado previamente, esta propuesta aborda los desafíos operativos, pedagógicos y de medición del parque mediante la conceptualización de una aplicación web progresiva (PWA) e interactiva basada en Realidad Aumentada Web (WebAR).
+Resumen Ejecutivo
+La propuesta contempla la creación de una plataforma interactiva que enriquece la experiencia turística y educativa de los visitantes del Parque Angostura sin imponer barreras de acceso, operando bajo un esquema BYOD (Bring Your Own Device) que elimina la necesidad de descargar aplicaciones desde tiendas de software. La arquitectura del sistema está diseñada bajo el paradigma Offline-First, garantizando la disponibilidad completa de las experiencias 3D, desafíos educativos y recolección de telemetría de uso incluso en zonas con nula o deficiente cobertura de red móvil. La solución se complementa con un panel de administración (CMS) centralizado que permite a la gestión del parque auditar métricas de afluencia, administrar estaciones y actualizar los recursos educativos de forma ágil y segura.
+Definición del Problema
+El Centro de Visitantes Angostura enfrenta limitaciones clave en la entrega de contenidos e interacción con sus visitantes:
+Conectividad Limitada e Intermitente: La ubicación geográfica del parque genera zonas de sombra donde la cobertura de redes móviles es inestable o inexistente, lo que invalida el uso de aplicaciones tradicionales dependientes de internet en tiempo real.
+Fricción en la Experiencia de Usuario: La exigencia de instalar aplicaciones móviles nativas de gran peso antes o durante el recorrido desincentiva la participación de estudiantes y turistas.
+Falta de Telemetría Centralizada: No se cuenta con un mecanismo automatizado, no intrusivo y confiable para medir la interacción real de los visitantes con las distintas estaciones educativas ni para evaluar la efectividad de las actividades pedagógicas.
+Condiciones Ambientales Complejas: Las variaciones drásticas de iluminación solar en terreno y la diversidad de dispositivos móviles de los visitantes exigen interfaces que garanticen un alto contraste, rápida visibilidad y estricto cumplimiento de estándares de accesibilidad universal.
+
+
+
+
+
+
+
+
+Alcance del Proyecto
+El alcance de la solución abarca el diseño técnico y prototipado completo de los siguientes componentes:
+Frontend para Visitantes (PWA / WebAR): Desarrollo de la interfaz web responsiva orientada a dispositivos móviles con soporte para lectura de marcadores de realidad aumentada en memoria RAM (mediante archivos .glb), motor de trivias por estación, emisión de insignias digitales en un pasaporte virtual y persistencia de datos local mediante IndexedDB.
+Backend y API de Telemetría: Microservicios en Nitro con motor relacional MySQL/MariaDB para el registro idempotente de la telemetría anonimizada y sincronización en segundo plano (Background Sync).
+Almacenamiento de Assets Multimedia: Integración de Cloudflare R2 como red de almacenamiento de objetos en la nube para servir de forma distribuida los archivos 3D, imágenes y audios pesados mediante CDN.
+Panel Administrativo (CMS): Módulo de gestión para personal autorizado con autenticación segura, visualización de métricas de uso en tiempo real y administración del contenido de las estaciones.
+Cumplimiento Normativo y de Seguridad: Incorporación de políticas de privacidad alineadas a la Ley N° 21.719 (sin recopilación de PII) y controles de seguridad fundados en las recomendaciones OWASP Top 10.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Desarrollo
+Cronograma de trabajo y metodología de desarrollo
+Metodología de trabajo
+Para el diseño de la solución informática para el Centro de Visitantes Angostura se utilizará un enfoque ágil basado en iteraciones incrementales. Esta metodología permitirá organizar el trabajo en períodos sucesivos, donde en cada iteración se establecerán actividades concretas, resultados esperados y aspectos técnicos que deberán ser revisados antes de continuar con la siguiente etapa.
+El enfoque se adapta al proyecto debido a que existen aspectos de la solución que requieren validación progresiva, especialmente aquellos relacionados con la experiencia WebAR, las condiciones de uso en terreno, la conectividad, la gestión de información y la medición de la interacción de los visitantes.
+Cada iteración tendrá un objetivo definido y considerará cuatro elementos principales: actividades a realizar, entregables esperados, criterios para determinar el avance y mecanismos de validación. Una vez finalizada la iteración, los resultados serán revisados por el equipo y, cuando corresponda, contrastados con las necesidades identificadas en el Centro de Visitantes. Los hallazgos podrán generar ajustes en las decisiones de diseño o en las actividades de la siguiente iteración.
+La planificación será complementada mediante un tablero de seguimiento para visualizar las actividades pendientes, en desarrollo, en validación y finalizadas. Este recurso se utilizará como herramienta de organización y seguimiento, sin constituir una metodología independiente.
+De esta manera, el trabajo busca reducir riesgos técnicos y de diseño mediante validaciones progresivas, evitando avanzar hacia etapas posteriores sin haber revisado previamente los aspectos fundamentales de la solución.
+Planificación del desarrollo
+La planificación del desarrollo se organiza en ocho sprints consecutivos, distribuidos entre octubre y finales de noviembre de 2026, período en el que se contempla la finalización del desarrollo y la última instancia de evaluación del proyecto. Cada sprint contempla actividades específicas, responsables y dependencias, junto con resultados que permiten avanzar progresivamente hacia la integración y validación de la solución WebAR.
+La Carta Gantt presenta la distribución temporal de las actividades y permite visualizar el orden de ejecución, los responsables asignados y las relaciones de dependencia entre las tareas. Además, se consideran instancias de integración y pruebas para verificar el funcionamiento de la solución antes de finalizar el desarrollo.
+
+
+
+
+
+Carta Gantt del desarrollo
+ID | Sprint | Actividad | Inicio | Término | Responsable | Dependencia | Estado
+T-001 | Sprint 1 | Diseñar página principal de acceso | 05/10/2026 | 10/10/2026 | Benjamín Morales | — | Pendiente
+T-002 | Sprint 1 | Implementar apertura mediante código QR | 06/10/2026 | 08/10/2026 | Benjamín Morales | T-001 | Pendiente
+T-003 | Sprint 1 | Implementar formulario de visitante | 07/10/2026 | 11/10/2026 | Benjamín Proboste | T-001 | Pendiente
+T-004 | Sprint 2 | Implementar identificación de estaciones | 12/10/2026 | 15/10/2026 | Martín Mellado | T-003 | Pendiente
+T-005 | Sprint 2 | Integrar modelos 3D en las estaciones, incluyendo sonido y carteles | 13/10/2026 | 18/10/2026 | Joaquín Vásquez / Benjamín Morales | T-004 | Pendiente
+T-006 | Sprint 3 | Registrar tiempo de permanencia por estación | 19/10/2026 | 25/10/2026 | Benjamín Proboste | T-004 | Pendiente
+T-007 | Sprint 3 | Implementar almacenamiento de telemetría | 20/10/2026 | 26/10/2026 | Benjamín Proboste | T-006 | Pendiente
+T-008 | Sprint 4 | Integración del prototipo | 27/10/2026 | 02/11/2026 | Benjamín Morales | — | Pendiente
+T-009 | Sprint 5 | Implementar acceso administrativo | 03/11/2026 | 08/11/2026 | Martín Mellado / Benjamín Proboste | — | Pendiente
+T-010 | Sprint 5 | Actualización del contenido de las estaciones | 04/11/2026 | 11/11/2026 | Joaquín Vásquez / Benjamín Morales | T-009 | Pendiente
+T-011 | Sprint 6 | Implementar dashboard de métricas | 12/11/2026 | 18/11/2026 | Benjamín Proboste / Benjamín Morales | T-007 | Pendiente
+T-012 | Sprint 7 | Implementar mejoras y funcionalidades futuras | 18/11/2026 | 25/11/2026 | Benjamín Proboste / Benjamín Morales | — | Pendiente
+T-013 | Sprint 8 | Probar funcionamiento de las cuatro estaciones | 26/11/2026 | 01/12/2026 | Martín Mellado | T-008 | Pendiente
+T-014 | Sprint 8 | Probar administración y dashboard | 27/11/2026 | 01/12/2026 | Joaquín Vásquez | T-011 | Pendiente
+
+Seguimiento y validación de las iteraciones
+Al finalizar las actividades principales de cada sprint, el equipo realizará una revisión del resultado obtenido antes de avanzar hacia las siguientes etapas. Estas revisiones permitirán comprobar el funcionamiento de los componentes desarrollados, detectar problemas técnicos y verificar que los resultados obtenidos sean coherentes con las necesidades definidas para la solución.
+Las validaciones contemplan tanto revisiones internas del equipo como pruebas funcionales de los componentes desarrollados. En las etapas finales se realizará una prueba integrada de las cuatro estaciones WebAR y una revisión específica de las funciones administrativas y del dashboard.
+
+
+
+
+
+Hitos y entregables (resumen)
+El avance del proyecto se controlará mediante hitos asociados al cierre de las principales etapas de desarrollo. Cada hito representa un resultado verificable que permite determinar si el equipo puede continuar con la siguiente etapa.
+Hito | Sprint | Resultado esperado
+H1. Acceso funcional | Sprint 1 | Página de acceso, código QR y formulario de visitante implementados.
+H2. Experiencia WebAR inicial | Sprint 2 | Identificación de las cuatro estaciones y visualización de sus contenidos interactivos.
+H3. Telemetría implementada | Sprint 3 | Registro del tiempo de permanencia y almacenamiento de los datos de interacción.
+H4. Prototipo integrado | Sprint 4 | Integración de los principales componentes de la experiencia WebAR.
+H5. Administración funcional | Sprint 5 | Acceso administrativo y actualización de contenidos por estación.
+H6. Métricas disponibles | Sprint 6 | Dashboard con las métricas recopiladas durante la experiencia.
+H7. Funcionalidades complementarias | Sprint 7 | Implementación y revisión de las funcionalidades adicionales definidas para el proyecto.
+H8. Validación final | Sprint 8 | Pruebas de las cuatro estaciones y de las funciones administrativas y de métricas.
+
+
+
+
+
+
+
+Riesgos de la planificación
+Durante la ejecución del cronograma se consideran riesgos que podrían afectar el cumplimiento de las actividades o los resultados esperados. Estos riesgos serán revisados durante las iteraciones para realizar ajustes en caso de ser necesario.
+Riesgo | Impacto en el proyecto | Medida de control
+Dificultades técnicas en la identificación de las estaciones | Puede provocar tiempos de identificación elevados o mostrar contenido correspondiente a una estación incorrecta, afectando la experiencia WebAR. | Realizar pruebas de identificación durante el Sprint 2 antes de continuar con la integración completa.
+Problemas de rendimiento de los modelos 3D y recursos multimedia | Puede afectar la experiencia del visitante y los tiempos definidos para la visualización del contenido. | Optimizar y probar los recursos durante la integración del prototipo.
+Conectividad limitada en el Centro de Visitantes | Puede impedir el envío de información de telemetría al servidor durante el recorrido. | Considerar almacenamiento temporal de los datos cuando no exista conexión disponible.
+Retrasos en actividades dependientes de otros componentes | Puede afectar el cumplimiento de los sprints posteriores. | Revisar las dependencias al cierre de cada sprint y ajustar las actividades siguientes cuando sea necesario.
+Cambios o ajustes en los requerimientos durante el desarrollo | Puede generar modificaciones en actividades ya planificadas y afectar los tiempos de los sprints posteriores. | Revisar los requerimientos al finalizar cada iteración y evaluar los cambios antes de incorporarlos a la planificación siguiente.
+Disponibilidad o coordinación del equipo de trabajo | Puede generar retrasos en actividades asignadas y afectar tareas que dependen de ellas. | Revisar el avance de las actividades al cierre de cada sprint y redistribuir tareas cuando sea necesario.
+
+
+
+
+
+
+
+Arquitectura 4 + 1 e infraestructura tecnológica
++1 (Vista de Escenarios)
+Casos de Uso
+Esta vista define la funcionalidad del sistema desde la perspectiva de los actores finales. Corresponde al diagrama central que valida la arquitectura frente a los requerimientos operativos.
+
+Actores Identificados:
+Visitante: Turista o estudiante que recorre el parque e interactúa con la PWA en su propio dispositivo (BYOD).
+Administrador: Personal del Centro de Visitantes que gestiona la información y audita los indicadores de afluencia.
+Casos de Uso Principales:
+Entrar a la web: Punto de entrada al escanear el código QR en la estación. Extiende dinámicamente hacia Visualizar contenido AR de la estación y Rellenar formulario de datos demográficos.
+Visualizar contenido AR de la estación: Despliega los modelos 3D (.glb) en el navegador. Extiende de forma directa hacia Responder preguntas o desafíos.
+Responder preguntas o desafíos: Evaluación formativa basada en la estación. Al completarse exitosamente, pasa de forma obligatoria (<<include>>) a Obtener insignia.
+Iniciar sesión: Autenticación segura para el perfil de administración. Extiende a las funciones de Visualizar métricas (Dashboard) y Gestionar contenido (actualizaciones de estaciones y recursos).
+
+
+
+
+
+
+
+
+Vista Lógica
+Diagrama de Clases
+Muestra la estructura estática del dominio, definiendo el modelo conceptual orientado a objetos que soporta la lógica de negocio en el cliente y el servidor.
+
+Clases Principales del Dominio:
+Administrador: Representa al usuario gestor del sistema. Posee los atributos de autenticación idAdministrador, correo y contraseña, junto con los métodos iniciarSesion(), crearAdministrador() y actualizarContenido(). Mantiene una relación de gestión 0..* con la clase ContenidoAR, permitiendo administrar los recursos multimedia de las estaciones.
+Visitante: Representa al usuario en terreno de forma anónima (idAnonimo, edad, sexo, comuna) en conformidad con la Ley N° 21.719.
+Estacion: Define los puntos de interés del parque (idEstacion, nombre, descripcion). Contiene de forma compositiva 1 o más desafíos (Desafio) y el contenido multimedia (ContenidoAR).
+ContenidoAR: Modela los recursos visuales e inmersivos (modelo3D, sonido, cartel). Los campos almacenan las URLs hacia el almacenamiento externo Cloudflare R2.
+Desafio: Almacena la pregunta, lista de opciones y la respuesta correcta, ofreciendo el método verificarRespuesta() para validaciones inmediatas en la PWA.
+RegistroVisita y ColaSincronizacion: Elementos centrales para el paradigma Offline-First. RegistroVisita captura los tiempos de permanencia (fechaHoraInicio, fechaHoraFin). En entornos sin señal, estas visitas se agregan a la ColaSincronizacion para ser transmitidas masivamente al recuperar conectividad.
+Insignia: Logro digital otorgado al visitante por completar desafíos con éxito.
+
+Vista de Desarrollo
+Diagrama de Componentes
+Describe la organización modular del código fuente, librerías y la separación de responsabilidades entre los paquetes del sistema.
+
+Estructura Modular por Paquetes:
+pkg_Cliente_PWA: Paquete frontend desplegado en el navegador del cliente. Integra los módulos de Vistas UI, Motor WebAR (para renderizado 3D en WebAssembly/Canvas) y el Gestor de Sincronización.
+pkg_Persistencia_Local: Módulo offline del navegador basado en IndexedDB_Storage. El frontend utiliza directamente (<<USE>>) esta capa para guardar respuestas y la cola de eventos en memoria local sin depender de red.
+pkg_Storage_Cloud: Servicio remoto de objetos en Cloudflare R2. El cliente PWA descarga los assets pesados (.glb, imágenes) directamente desde el CDN vía <<CDN Fetch>>.
+pkg_Backend_API: Servicios REST en el servidor (Nitro Engine). Contiene los controladores de autenticación (Controlador_Auth), telemetría (Controlador_Telemetria) y CMS (Controlador_Contenidos). Comunicación protegida mediante <<REST / HTTPS>>.
+pkg_Persistencia_DB: Módulo de persistencia relacional que opera con Prisma ORM sobre la base de datos MariaDB/MySQL mediante conexiones seguras <<ORM / TCP>>.
+
+
+Vista de Procesos
+Diagrama de Flujo de Trabajo
+Analiza el comportamiento dinámico del sistema, ilustrando la ejecución de los flujos de trabajo paralelos y la toma de decisiones en tiempo de ejecución.
+
+Flujos Operativos y Concurrencia:
+Interacción del Visitante: Inicia al escanear el QR. Si el usuario autoriza la captura demográfica, valida los datos; de lo contrario, salta de inmediato a la selección de estación.
+Detección AR y Evaluación: La PWA carga el modelo 3D al enfocar el marcador. Si el visitante decide responder la trivia, el sistema evalúa ¿Respuesta correcta?. Si acierta, otorga la insignia correspondiente y registra el logro.
+Evaluación de Conectividad y Sincronización: Al cerrar una estación, el sistema calcula el tiempo de permanencia y evalúa la condición de red ¿Hay conexión disponible?:
+Con señal (Sí): Envía el registro HTTP a la API y persiste directamente en la base de datos MySQL/MariaDB.
+Sin señal (No): Deriva el evento al almacenamiento transaccional local en IndexedDB, garantizando cero pérdida de datos.
+Gestión Administrativa: El administrador inicia sesión y el sistema valida credenciales. Tras acceder al panel, puede bifurcar sus tareas entre la revisión de métricas en tiempo real o la actualización de contenidos y estaciones.
+
+Vista Física
+Diagrama de Despliegue
+Muestra la distribución de los componentes de software sobre los nodos de hardware, servidores y redes de comunicación en el entorno real.
+
+Topología de Red y Nodos de Despliegue:
+Dispositivo Móvil del Visitante (BYOD): Representa el smartphone iOS o Android del turista. Dentro del navegador web se ejecutan dos hilos clave:
+PWA Service Worker: Intercepta las peticiones de red y gestiona la lectura/escritura en IndexedDB & LocalStorage.
+WebAR Engine: Renderiza los modelos 3D consumidos bajo demanda mediante HTTPS desde el CDN.
+Infraestructura Cloud Externa: Red CDN y almacenamiento distribuido en Cloudflare R2 donde residen únicamente los modelos 3D (.glb) y assets pesados sin saturar los servidores locales.
+Centro de Visitantes Angostura (Red Local / Intranet / On-Premise):
+Servidor Dedicado: Aloja la API Backend en Nuxt 3 / Node.js (Nitro Engine) y la capa de acceso a datos Prisma ORM.
+Motor de Base de Datos (MariaDB): Instancia aislada que escucha peticiones internas en el puerto por defecto (3306/5432) para almacenar el esquema relacional de usuarios, eventos y estaciones.
+PC Oficina Administrativa: Terminal del personal autorizado que consume el Dashboard Web mediante la intranet bajo protocolos HTTPS.
+
+
+
+
+Diseño de interfaces de usuario pertinentes
+Arquitectura de Interfaces y Estrategia de Diseño
+El diseño de la experiencia de usuario (UX) e interfaz gráfica (UI) para la plataforma Angostura AR adopta un enfoque BYOD (Bring Your Own Device) basado en la filosofía Mobile-First. La interfaz elimina las barreras de entrada tradicionales, evitando descargas desde tiendas de aplicaciones y evitando la creación de cuentas. Antes de iniciar el recorrido, el visitante podrá proporcionar voluntariamente datos demográficos básicos como edad, sexo y comuna, los cuales serán asociados a un identificador anónimo y utilizados exclusivamente para métricas generales de la experiencia y la plataforma se adapta de forma fluida a las condiciones extremas de iluminación exterior y pantallas táctiles de diversos tamaños.
+Estructura de capas de la solución:
+Portal de Selección de Estaciones (index.html): Punto de acceso inicial o menú de respaldo donde el visitante visualiza las 4 estaciones temáticas del parque. Utiliza una estética Dark Mode (#0f172a a #111827) optimizada para ahorro de batería en pantallas OLED/AMOLED y un alto contraste de lectura.
+Visor de Realidad Aumentada Web (WebAR View - /webar/estacionX/index.html): Interfaz inmersiva a pantalla completa que superpone los modelos 3D interactivos (.glb) sobre el feed de la cámara nativa del dispositivo mediante reconocimiento óptico de imágenes (Image Tracking con MindAR.js y A-Frame).
+Módulo HUD Flotante (Overlay UI & Feedback System): Paneles translúcidos inferiores (#overlay-ui) con desenfoque de fondo (backdrop-filter: blur(12px)) y bilingüismo visual que notifica en tiempo real el estado del reconocimiento y la ficha pedagógica correspondiente.
+Dashboard Administrativo (Panel Web): Interfaz desacoplada para el personal de Colbún, responsiva y protegida mediante cookies cifradas, orientada a la visualización de KPIs de afluencia, tiempo de permanencia y gestión de contenidos (CMS).
+
+
+
+
+
+
+
+
+
+
+
+
+Wireframes de Baja Fidelidad (LOW-FI)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Wireframes de Alta Fidelidad (HI-FI)
+
+
+
+
+
+
+
+Diagrama de Flujo de Navegación (User Flow)
+El flujo de interacción minimiza la cantidad de clics y elimina registros complejos, asegurando que un estudiante o turista comience la experiencia interactiva en menos de 5 segundos. La arquitectura de navegación se divide en dos módulos principales: la experiencia pública del visitante (PWA / WebAR) y la interfaz de gestión administrativa.
+Flujo de Experiencia del Visitante (Prototipo Móvil)
+El recorrido del usuario sigue una secuencia intuitiva organizada en 10 estados de pantalla:
+Bienvenida (01): El visitante escanea un código QR en el parque e ingresa directamente a la pantalla de inicio sin necesidad de descargar una aplicación desde tiendas. Presenta el botón de llamada a la acción "Comenzar recorrido".
+Datos del Visitante (02 - Opcional): Formulario rápido de caracterización anónima (rango de edad, sexo y comuna) respetando la privacidad (Ley N° 21.719). El usuario puede completar o presionar "Omitir por ahora".
+Menú de Estaciones (03): Presenta la lista del recorrido (Ciclo del Agua, Central Angostura, Fauna del Biobío, Conservación) junto con una barra de progreso global del usuario.
+Detalle de la Estación (04): Muestra información contextual de la estación seleccionada y ofrece la opción de "Iniciar experiencia AR" o "Ver información".
+Visor WebAR y Permiso de Cámara (05 y 06): Solicita autorización puntual para usar la cámara. Una vez aceptado, activa la superposición de realidad aumentada al detectar el marcador físico del letrero en terreno.
+Desafío Educativo (07): Tras interactuar con la estación, se despliega una pregunta tipo trivia sobre el contenido aprendido con retroalimentación inmediata al responder.
+Resultado y Desbloqueo (08 y 09): Muestra la respuesta correcta y otorga una insignia conmemorativa vinculada a la estación completada.
+Pasaporte Digital (10): Resumen del avance general del turista donde se acumulan las insignias obtenidas (ej. "Explorador del Agua", "Guardián de Energía") y se permite seleccionar la siguiente estación a visitar.
+Flujo del Módulo de Administración (Panel CMS)
+Diseñado para la gestión interna del parque mediante tres vistas clave:
+Login Administrador (11): Pantalla de autenticación segura para administradores mediante correo corporativo y contraseña.
+Dashboard (12): Panel con métricas de afluencia en tiempo real (visitantes registrados, estaciones más visitadas, tiempo promedio de recorrido e insignias otorgadas).
+Gestión de Estaciones (13): Interfaz para actualizar contenidos, habilitar/deshabilitar estaciones, cargar nuevos modelos 3D (.glb) y editar las preguntas de los desafíos.
+
+
+
+
+Diagrama del Flujo de Interacción:
+
+
+
+
+
+
+
+
+
+
+Análisis Técnico del Visor WebAR (/webar/estacionX/index.html)
+Gestión de Estados e Hitos de Reconocimiento Visual:
+La interfaz utiliza un banner flotante superior dinámico (#status-hint) con z-index: 100 que otorga retroalimentación continua en terreno. 
+Estado Inicial / Pérdida de Marcador (targetLost): Despliega un indicador informativo sobrio sobre fondo azul/slate (rgba(15, 23, 42, 0.85)). 
+Estado de Detección (targetFound): Transiciona a un verde de confirmación (rgba(16, 185, 129, 0.9)) con el mensaje "Estación X detectada", notificando al visitante que el modelo 3D y la obtención de la insignia han sido procesados correctamente.
+Capa Flotante de Contenido Pedagógico (HUD Overlay UI):
+El elemento #overlay-ui implementa un diseño de tarjeta flotante en la parte inferior con backdrop-filter: blur(12px) y transparencia controlada (rgba(15, 23, 42, 0.95)). 
+Esta decisión garantiza que la ficha informativa (Badge, Título y Descripción) no bloquee la visión general del modelo 3D renderizado en el espacio, manteniendo la inmersión de la experiencia de Realidad Aumentada sin saturar la pantalla del dispositivo móvil.
+Optimizaciones de Rendimiento y Renderizado 3D (RNF-02 / RNF-03):
+El motor de renderizado (a-scene) configura administración de color colorManagement: true e iluminación direccional e intensiva optimizada (ambient intensity: 2.0, directional intensity: 2.5). 
+Se deshabilita la interfaz por defecto de Realidad Virtual (vr-mode-ui="enabled: false") y los diálogos redundantes de orientación (device-orientation-permission-ui="enabled: false"), reduciendo la sobrecarga de rendering de la CPU/GPU en dispositivos móviles de gama media y baja.
+Criterios de Accesibilidad Universal
+Relación de Contraste de Color (WCAG 1.4.3):
+La combinación de fondo oscuro (#0f172a y #111827) con textos primarios (#f8fafc), títulos secundarios (#7dd3fc) y descripciones (#cbd5e1) garantiza una relación de contraste promedio de 11.5:1, superando holgadamente la exigencia mínima de 4.5:1 para texto normal y 3:1 para texto grande.
+Áreas de Toque Táctil (Target Size - WCAG 2.5.5):
+Las tarjetas .station-card poseen un padding de 18px 16px y un comportamiento de bloque (display: block), generando un área interactiva mínima de 100px x 220px, muy por sobre los 44x44 píxeles requeridos para evitar pulsaciones erróneas en movilidad.
+Escalabilidad de Texto (WCAG 1.4.4):
+Uso de unidades relativas (rem, clamp() y system-ui) en las reglas tipográficas (font-size: clamp(30px, 5vw, 52px)), permitiendo que la interfaz se escale adecuadamente según las preferencias de accesibilidad del usuario en su teléfono.
+Semántica HTML5 y Lectores de Pantalla (WCAG 1.3.1):
+Marcado estructurado utilizando las etiquetas ``, <h1>, ``, ``, y enlaces `` que permiten a tecnologías asistivas (VoiceOver, TalkBack) anunciar el propósito de cada elemento interactivo.
+
+
+Decisiones de Diseño para Uso en Terreno y Entornos Rurales
+El Centro de Visitantes Angostura posee características ambientales particulares (luces atenuadas en salas de exhibición, reflejos solares en senderos exteriores y baja cobertura móvil). El diseño resuelve estas limitaciones mediante:
+Legibilidad bajo Exposición Solar Directa: La paleta de alto contraste con acentos cyan en tono flúor (#7dd3fc, #38bdf8) permite visualizar los títulos e instrucciones incluso en exteriores con alta reflectancia en pantalla.
+Ahorro de Batería y Rendimiento Térmico (RNF-02): El uso de CSS3 puro sin frameworks pesados en el portal inicial minimiza la carga de la CPU antes de activar la cámara WebAR.
+Respuesta Háptica y Feedback Visual Instintivo: Efectos de elevación suave (transform: translateY(-3px)) e iluminación de bordes (border-color: rgba(56, 189, 248, 0.6)) al interactuar con las tarjetas que dan certeza al usuario sobre su selección en entornos ruidosos.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Modelo de base de datos estructurada
+Modelo de Datos
+Se diseñó un modelo de datos relacional en MySQL para organizar la información de la solución WebAR. El modelo considera visitantes, estaciones, registros de visitas, desafíos e insignias, estableciendo las relaciones necesarias para mantener los datos consistentes y alineados con los requerimientos del sistema.
+
+Descripción de las entidades
+Visitante: almacena la identificación anónima del visitante y sus datos demográficos opcionales, como edad, sexo y comuna.
+Administrador: almacena las cuentas utilizadas para acceder a las funciones de administración del sistema.
+Estación: representa cada estación del recorrido WebAR y almacena su nombre y descripción.
+RegistroVisita: registra las visitas realizadas por los usuarios a las distintas estaciones, incluyendo la fecha y hora de inicio y término.
+Desafío: almacena las preguntas asociadas a cada estación para la funcionalidad de desafíos.
+OpcionDesafio: almacena las distintas alternativas de respuesta de cada desafío e identifica cuál corresponde a la respuesta correcta.
+Insignia: almacena las insignias que pueden obtener los visitantes al completar correctamente los desafíos.
+Visitante_Insignia: tabla intermedia que relaciona a los visitantes con las insignias obtenidas y registra la fecha en que fueron obtenidas.
+
+Relaciones y Normalización
+El modelo establece relaciones mediante claves foráneas para mantener la integridad y consistencia de los datos. Un visitante puede tener múltiples registros de visita, mientras que cada registro corresponde a una estación específica. A su vez, cada estación puede presentar distintos desafíos y cada desafío posee sus respectivas opciones de respuesta.
+La entidad OpcionDesafio se separó de Desafio para evitar almacenar varias opciones dentro de un mismo campo y permitir identificar de forma independiente la respuesta correcta mediante el atributo es_correcta.
+Por otra parte, la relación entre Visitante e Insignia es de muchos a muchos, ya que un visitante puede obtener varias insignias y una misma insignia puede ser obtenida por distintos visitantes. Para resolver esta relación se utiliza la tabla intermedia Visitante_Insignia, que además permite registrar la fecha de obtención de cada insignia.
+De esta forma, el modelo evita la duplicación innecesaria de información y mantiene los datos organizados mediante relaciones entre entidades.
+
+Diccionario de Datos
+Visitante
+id_anonimo — VARCHAR(50), PK: identificador anónimo único del visitante.
+edad — INT: edad del visitante, de carácter opcional.
+sexo — VARCHAR(20): sexo informado por el visitante, de carácter opcional.
+comuna — VARCHAR(100): comuna informada por el visitante, de carácter opcional.
+Administrador
+id_administrador — INT, PK: identificador único del administrador.
+correo — VARCHAR(150), UNIQUE: correo utilizado para iniciar sesión.
+contrasena_hash — VARCHAR(255): contraseña almacenada mediante un mecanismo de hash seguro.
+Estación
+id_estacion — INT, PK: identificador único de la estación.
+nombre — VARCHAR(100): nombre de la estación del recorrido.
+descripcion — TEXT: descripción general de la estación.
+RegistroVisita
+id_registro — INT, PK: identificador único del registro.
+fecha_hora_inicio — DATETIME: fecha y hora en que comienza la visita a la estación.
+fecha_hora_fin — DATETIME: fecha y hora en que finaliza la visita.
+id_anonimo — VARCHAR(50), FK: visitante asociado al registro.
+id_estacion — INT, FK: estación visitada.
+
+
+Desafío
+id_desafio — INT, PK: identificador único del desafío.
+pregunta — TEXT: pregunta presentada al visitante.
+id_estacion — INT, FK: estación a la que pertenece el desafío.
+OpcionDesafio
+id_opcion — INT, PK: identificador único de la opción.
+texto — VARCHAR(255): texto de la alternativa de respuesta.
+es_correcta — BOOLEAN: indica si la opción corresponde a la respuesta correcta.
+id_desafio — INT, FK: desafío al que pertenece la opción.
+Insignia
+id_insignia — INT, PK: identificador único de la insignia.
+nombre — VARCHAR(100): nombre de la insignia.
+descripcion — TEXT: descripción de la insignia y condición asociada.
+Visitante_Insignia
+id_anonimo — VARCHAR(50), PK, FK: visitante que obtuvo la insignia.
+id_insignia — INT, PK, FK: insignia obtenida por el visitante.
+fecha_obtencion — DATETIME: fecha y hora en que se obtuvo la insignia.
+
+Datos estructurados y No estructurados
+La solución contempla dos tipos principales de datos. Los datos estructurados corresponden a la información gestionada mediante el modelo relacional en MySQL, como visitantes, estaciones, registros de visitas, desafíos, opciones de respuesta e insignias. Por otra parte, la experiencia WebAR requiere datos no estructurados, principalmente recursos multimedia de alto peso utilizados durante la visualización e interacción en las estaciones. Entre ellos se consideran:
+Modelos 3D: archivos .glb utilizados para representar los elementos interactivos de realidad aumentada.
+Imágenes: recursos gráficos e íconos asociados a las estaciones, insignias y contenidos informativos.
+Audio: archivos sonoros utilizados para complementar la experiencia inmersiva de cada estación.
+Para optimizar el rendimiento del motor de base de datos, estos recursos multimedia no se almacenan directamente como blobs dentro de MySQL, sino que se alojan externamente en una red de almacenamiento de objetos en la nube a través de Cloudflare R2. Dentro de las tablas del modelo relacional en MySQL (como en la entidad 'Estacion' o 'ContenidoAR') únicamente se registran los atributos de tipo VARCHAR/TEXT que contienen las rutas absolutas o URLs públicas servidas mediante CDN (por ejemplo: https://web.ambidiestro.dev/pez.glb). De este modo, la base de datos mantiene la estructura relacional ligera y delegada la entrega rápida de archivos pesados a la infraestructura Edge de Cloudflare.
+
+
+Respaldo
+Para proteger la información almacenada en MySQL, se contempla la realización de respaldos periódicos mediante la herramienta mysqldump, que permitirá generar una copia de la base de datos en formato .sql.
+Se propone realizar un respaldo diario y conservar varias copias correspondientes a fechas anteriores. Los archivos generados serán almacenados en una ubicación separada de la base de datos principal y protegidos mediante controles de acceso.
+En caso de pérdida o corrupción de la información, el archivo de respaldo podrá utilizarse para restaurar la base de datos mediante las herramientas de recuperación de MySQL. Además, se considera verificar periódicamente que los respaldos puedan ser restaurados correctamente.
+
+Privacidad
+La solución considera medidas para proteger la privacidad de los visitantes. Cada visitante será identificado mediante un identificador anónimo, evitando almacenar datos personales como nombre, correo electrónico o número telefónico.
+Los datos demográficos considerados, como edad, sexo y comuna, serán opcionales y solo se registrarán cuando el visitante decida proporcionarlos. Esta información se utilizará únicamente para la generación de métricas generales de la experiencia.
+Además, el acceso a la información administrativa estará restringido mediante cuentas de administrador, evitando que los datos registrados puedan ser consultados o modificados por usuarios no autorizados.
+
+Criterios de almacenamiento seguro
+La información almacenada en MySQL estará protegida mediante controles de acceso, permitiendo su consulta y modificación únicamente a usuarios autorizados. Las contraseñas de los administradores se almacenarán mediante funciones de hash y no como texto plano. Además, los respaldos de la base de datos se mantendrán protegidos y separados del sistema principal. La comunicación entre los usuarios y el sistema utilizará HTTPS para proteger los datos durante su transmisión.
+
+
+	
+
+
+
+
+
+
+Estándares de programación segura según roles y perfiles
+El desarrollo de la plataforma WebAR Angostura incorpora controles de seguridad desde el diseño (Security by Design), adoptando buenas prácticas de la industria (OWASP Top 10) y dando estricto cumplimiento a la legislación chilena en protección de datos personales (Ley N° 21.719).
+Matriz de Roles, Perfiles y Permisos
+Rol / Perfil | Permisos Otorgados | Mecanismo de Control | Ámbito de Acción
+Visitante (Anónimo) | Lectura de contenidos AR, ejecución de desafíos, consulta de pasaporte e inserción de eventos de telemetría local. | Token de sesión temporal anónimo almacenado en LocalStorage. | Exclusivamente interfaz pública PWA. Sin acceso a API administrativa.
+Administrador (TI / Colbún) | Lectura/Escritura de contenidos de estaciones (CMS), visualización de métricas del Dashboard y gestión de cuentas administrativas. | Autenticación con credenciales cifradas y cookies HTTP-Only de sesión (nuxt-auth-utils) | Panel administrativo protegido (/admin/*)
+
+Lineamientos de Codificación Segura y Buenas Prácticas
+Autenticación y Gestión de Sesiones Administrativas:
+Las contraseñas de los administradores no se almacenan como texto plano; se utiliza almacenamiento mediante hash criptográfico (bcrypt/Argon2).
+La sesión de administración implementa tokens guardados en cookies con banderas de seguridad HttpOnly, Secure y SameSite=Strict, previniendo ataques de lectura por scripts maliciosos (XSS) y falsificación de peticiones en sitio cruzado (CSRF).
+Principio de Mínimo Privilegio y Control de Acceso:
+La base de datos asigna usuarios con permisos delimitados: el usuario de la PWA solo posee permisos de INSERT sobre la tabla RegistroVisita y SELECT sobre estaciones y desafíos.
+Las operaciones de modificación o eliminación (UPDATE/DELETE) quedan reservadas exclusivamente para el rol administrador protegido por middleware de autenticación.
+Validación de Entradas y Prevención de Inyecciones (OWASP A03:2021 - Injection):
+El backend implementa Prisma ORM, garantizando que todas las consultas SQL hacia MariaDB se ejecuten mediante sentencias preparadas y parámetros tipados, anulando ataques de Inyección SQL.
+Los datos ingresados voluntariamente en el formulario demográfico (edad, comuna) son sanitizados y validados estrictamente en esquemas TypeScript (Zod/Valibot) en el servidor antes de ser persistidos.
+
+
+Privacidad de Datos y Procesamiento de Imagen (Ley N° 21.719):
+Procesamiento Local de Cámara: La transmisión de la cámara para la detección WebAR se procesa en la memoria volátil del dispositivo móvil a través de WebAssembly. No se capturan, graban ni transmiten imágenes o video hacia el servidor.
+Inexistencia de PII: El sistema no solicita nombres, rut, correos electrónicos ni números telefónicos a los visitantes, garantizando la imposibilidad de reidentificar a los usuarios.
+Protección de Comunicaciones e Infraestructura (OWASP A02:2021 - Cryptographic Failures):
+Todo el tráfico web entre los clientes móviles, la infraestructura cloud y el servidor dedicado utiliza cifrado HTTPS obligatorio (TLS 1.3).
+Los recursos multimedia (modelos .glb) alojados en Cloudflare R2 cuentan con políticas de encabezados CORS restringidas exclusivamente al dominio oficial del proyecto.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Plan de pruebas con seguridad y buenas prácticas
+Alcance, Contexto y Objetivos
+El plan de pruebas busca validar que la solución conceptual en formato PWA (Progressive Web App) y WebAR (MindAR.js) responda de forma segura, fluida y coherente al entorno real del Parque Angostura.
+Alcance Técnico Aprobado
+Acceso BYOD sin fricción (N1): Ejecución directa desde navegadores móviles (Chrome/Safari) vía código QR, sin instalación desde tiendas de aplicaciones.
+Operación Offline-First (N2 / RF-03): Persistencia de progreso (insignias, pasaporte) y eventos de telemetría en IndexedDB ante baja o nula cobertura de red en los senderos o salas.
+Sincronización Transaccional e Idempotente: Sincronización automática de la cola de telemetría en la API REST (Nuxt/Nitro - MariaDB) al reconectarse a la red.
+Privacidad y Cumplimiento Normativo (N4 / Ley N° 21.719): Verificación de procesamiento local del feed de la cámara (sin envío de imágenes/video), uso estricto de identificadores aleatorios (ej. ANG-9F2B) y cero recolección de PII de menores de edad o visitantes.
+Usabilidad y Accesibilidad en Terreno (RNF-01): Cumplimiento del estándar WCAG 2.1 AA
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Estrategia y Tipos de Pruebas
+Tipo de Prueba | Enfoque y Descripción Técnica | Entorno y Herramientas
+Funcionales (RF) | Validación de flujo PWA, reconocimiento de marcadores ópticos (MindAR.js), renderizado 3D (≥ 30 FPS) y sistema de Pasaporte/Insignias. | Dispositivos móviles (Android/iOS) con cámaras físicas.
+Pruebas Offline-First y Sincronización | Verificación de persistencia en IndexedDB al interrumpir la red móvil, tolerancia a desconexiones prolongadas y sincronización idempotente hacia el backend Nitro. | Simulación de red en Chrome DevTools, aislamiento de señal en terreno y Throttling.
+Seguridad y Privacidad (OWASP / Ley 21.719) | Verificación del procesamiento de cámara local en RAM/WebAssembly, auditoría de la base de datos para garantizar ausencia de datos identificables (PII) y seguridad en cookies administrativas cifradas (nuxt-auth-utils). | OWASP ZAP, Postman, Inspección de almacenamiento local y BD.
+Rendimiento y Consumo | Verificación de pausa de CPU/cámara al minimizar la PWA (RNF-02), tamaño base de PWA <3 MB (RNF-03) y pruebas de carga en API de sincronización hasta 500 peticiones (RNF-04). | Lighthouse, JMeter, Chrome Performance Profiler.
+Usabilidad y Accesibilidad (WCAG 2.1 AA) | Validación de legibilidad bajo exposición solar, contraste de letreros interactivos y áreas de toque adaptadas. | Auditoría Lighthouse / Pruebas de campo en ambiente exterior.
+
+
+
+Matriz de Casos de Prueba Prioritarios (Trazabilidad a Requerimientos)
+
+ID Caso | Requerimiento / HU | Tipo de Prueba | Descripción del Caso | Datos de Prueba | Criterio de Aceptación (Éxito) | Responsable
+CP-OFF-01 | RF-03 / HU-03 | Offline-First | Escaneo de estaciones y avance en el pasaporte sin conexión a internet. | Red móvil desactivada (Modo Avión). Marcador físico de estación. | Los eventos e insignias se almacenan correctamente en IndexedDB. La interfaz no arroja bloqueos ni errores de red. | B. Morales / M. Mellado
+CP-SYNC-02 | RF-03 / RNF-04 | Sincronización | Reconexión a la red tras acumular eventos de telemetría localmente. | Cola de 5 eventos con ID aleatorio (ANG-XXXX) en IndexedDB. | La PWA despacha automáticamente la cola en segundo plano sin bloquear al usuario. La API inserta los registros sin duplicados (idempotencia). | B. Proboste / M. Mellado
+CP-SEC-01 | N4 / RNF-05 | Privacidad y Ley 21.719 | Auditoría de tráfico y captura de video/cámara durante la experiencia WebAR. | Peticiones HTTP/HTTPS salientes y almacenamiento local. | El feed de la cámara se procesa únicamente en la memoria RAM vía WebAssembly. Cero envío de imágenes o PII a servidores externos. | M. Mellado
+CP-AR-01 | RF-01 / HU-02 | Funcional / AR | Enfoque de marcadores impresos en los paneles del parque con la cámara. | Marcadores “.mind” y modelos 3D “.glb" de estaciones. | Reconocimiento en < 2 segundos. El modelo 3D interactivo se renderiza a un mínimo de 30 FPS bajo luz normal de sala. | B. Morales
+CP-PERF-01 | RNF-02 | Rendimiento / Batería | Minimización de la PWA o bloqueo del dispositivo en recorrido. | PWA en segundo plano durante recorrido. | El motor WebAR frena el uso de la cámara y el procesamiento de CPU se reduce, evitando sobrecalentamiento y drenaje de batería. | J. Vásquez / B. Morales
+CP-ACC-01 | RNF-01 | Accesibilidad | Lectura e interacción con fichas pedagógicas en pantallas exteriores. | Dispositivo bajo iluminación solar directa. | Contraste de texto > 4.5:1, tamaño de botones ≥ 44x44 px y puntuación Lighthouse Accessibility ≥  90 pts. | J. Vásquez
+CP-ADM-01 | RF-04 / RF-05 | Funcional / Seguridad | Inicio de sesión administrativo y acceso al Dashboard de telemetría. | Credenciales de administración de Colbún. | Cookie cifrada emitida correctamente (nuxt-auth-utils). Muestra gráficos de afluencia basados en eventos anonimizados. | B. Proboste
+CP-COMP-01 | RNF-01 / N1 | Compatibilidad | Ejecución de la PWA y WebAR en múltiples navegadores y sistemas operativos móviles. | Dispositivos iOS (Safari) y Android (Chrome/Firefox/Edge). | La aplicación se despliega correctamente, la cámara inicia sin fallos de permisos y la interfaz mantiene la responsividad en diversas resoluciones. | M. Mellado
+
+
+
+
+
+
+Gestión y Seguimiento de Defectos
+Clasificación de Severidad de Incidentes
+*(P=Prioridad/Severidad)
+P1 - Bloqueante: Pérdida de datos en IndexedDB, caída completa de la PWA o filtración involuntaria de datos personales/imágenes.
+P2 - Alta: Fallos en el reconocimiento WebAR (MindAR), errores de sincronización con la API Nitro o bloqueo en la PWA al recuperar la señal.
+P3 - Media: Errores de contraste visual (WCAG), problemas de maquetación en pantallas menores o demoras en la animación de insignias.
+P4 - Baja: Errores tipográficos en las fichas pedagógicas o detalles menores de interfaz.
+Flujo de Trabajo para QA
+Identificación y Registro: Creación del reporte en el tablero del equipo (Kanban/GitHub Issues) indicando navegador, dispositivo, estado de red y pasos de reproducción.
+Asignación: M. Mellado / B. Morales revisan y priorizan el incidente según su impacto en la experiencia offline o seguridad.
+Corrección: Ajuste del código en la iteración correspondiente.
+Re-prueba y Cierre: Validación del caso en entorno local y cierre de la incidencia.
+Criterios de Aceptación y Cierre del Plan de Pruebas
+Para dar por aprobada la solución conceptual y su arquitectura:
+PWA y Operación Offline: 100% de los casos Offline-First (CP-OFF-01 y CP-SYNC-02) ejecutados con éxito sin pérdida de eventos de telemetría.
+Cumplimiento de Privacidad: Cero registro de datos de identificación personal (PII) en la base de datos relacional y confirmación de procesamiento de cámara 100% local.
+Desempeño Técnico: Peso de carga inicial de la PWA <3 MB y prueba de carga de la API superada exitosamente hasta 500 solicitudes concurrentes.
+Ausencia de Errores Críticos: 0 defectos abiertos de severidad P1 o P2.
+
+
+
+
+
+
+
+
+
+
+Conclusiones
+El diseño de la solución tecnológica para el Centro de Visitantes Angostura (Colbún) demuestra la viabilidad de integrar experiencias interactivas de Realidad Aumentada Web (WebAR) y telemetría de visitantes en un entorno rural sin imponer barreras de acceso ni depender de infraestructuras complejas. El análisis arquitectónico y las decisiones de diseño adoptadas responden de manera directa a los desafíos operativos y de conectividad identificados en el parque.
+En primer lugar, la adopción del paradigma Offline-First mediante Progressive Web Applications (PWA) y almacenamiento local en IndexedDB constituye el pilar fundamental del proyecto. Esta arquitectura garantiza que la exploración de las estaciones, el despliegue de modelos 3D y el registro de actividades funcionen de manera continua y autónoma en los dispositivos móviles de los visitantes (BYOD), resolviendo la limitación histórica de la intermitencia o ausencia de cobertura de red móvil en las salas y senderos del parque. La posterior sincronización en segundo plano con la API central asegura la integridad de los datos de telemetría sin degradar la experiencia de usuario.
+En segundo lugar, el desacoplamiento de la infraestructura mediante la separación de la base de datos relacional (MariaDB) y el almacenamiento de objetos (Cloudflare R2) optimiza el rendimiento general del sistema. Mientras MariaDB administra los datos estructurados, métricas de afluencia y contenidos con alta eficiencia, Cloudflare R2 distribuye los recursos multimedia pesados (modelos .glb, marcadores y audio) a través de una CDN global. Esto evita la saturación del motor relacional y garantiza tiempos de carga mínimos en terreno.
+En tercer lugar, la solución integra estándares rigurosos de seguridad y privacidad desde el diseño (Privacy by Design). Al operar mediante identificadores anónimos y procesar la detección de marcadores WebAR de manera estrictamente local en la memoria RAM del navegador (vía WebAssembly), se resguarda completamente la privacidad de los usuarios y se da diseño alineado con los principios de minimización de datos de la (Ley N° 21.719).
+Finalmente, la especificación de interfaces bajo estándares de accesibilidad universal (WCAG 2.1 AA) y la optimización para uso bajo luz solar directa completan una propuesta tecnológica sólida, escalable y mantenible. Este diseño no solo resuelve la problemática actual de medición de impacto y dinamización de las visitas en la Central Angostura, sino que sienta las bases para una plataforma modular extensible a futuros proyectos de divulgación patrimonial y ambiental de Colbún S.A.
+
+
+
+
+
+
+
+
+Linkografía
+Angostura del Biobío. (s.f.). Angostura del Biobío Quilaco – Santa Bárbara. https://angosturadelbiobio.cl
+OWASP Foundation. (2021). OWASP Top 10:2021 - The Ten Most Critical Web Application Security Risks. https://top10.owasp.org/2021/
+OWASP Foundation. (2025). OWASP Top 10:2025 - The Ten Most Critical Web Application Security Risks. https://top10.owasp.org/2025/
+W3C. (2025). Web Content Accessibility Guidelines (WCAG) 2.1 - Recommendation. World Wide Web Consortium. https://www.w3.org/TR/WCAG21/
+Biblioteca del Congreso Nacional de Chile. (2024). Ley N° 21.719 sobre La Protección y el Tratamiento de los Datos Personales y Crea la Agencia de Protección de Datos Personales. https://www.bcn.cl/leychile/navegar?idNorma=1209272
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

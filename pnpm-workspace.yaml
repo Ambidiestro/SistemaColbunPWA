@@ -1,0 +1,15 @@
+allowBuilds:
+  '@parcel/watcher': false
+  '@prisma/engines': true
+  '@tailwindcss/oxide': false
+  canvas: false
+  core-js: false
+  esbuild: false
+  prisma: true
+  unrs-resolver: false
+  vue-demi: false
+
+# Reemplaza referencias Git por paquetes publicados; mantiene blockExoticSubdeps.
+overrides:
+  'aframe>debug': '4.4.3'
+  'aframe>three-bmfont-text': '3.0.1'

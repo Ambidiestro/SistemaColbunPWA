@@ -1,0 +1,50 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../server/generated/prisma"
+  moduleFormat = "esm"
+}
+
+// Prisma 7+: configurar DATABASE_URL en prisma.config.ts al integrar la BD.
+datasource db {
+  provider = "mysql"
+}
+
+enum RangoEdad {
+  MENOR_14
+  DE_14_A_17
+  DE_18_A_29
+  DE_30_A_44
+  DE_45_A_59
+  DE_60_O_MAS
+  NO_INFORMADO
+}
+
+model Estacion {
+  id               Int    @id @db.UnsignedTinyInt
+  nombre           String @db.VarChar(120)
+  versionContenido Int    @default(1) @db.UnsignedInt
+  urlGlb           String @db.VarChar(2048)
+  urlMind          String @db.VarChar(2048)
+}
+
+// Sin UUID ni relaciones. Esto solo no garantiza anonimización irreversible.
+model MetricaDemografica {
+  id        Int       @id @default(autoincrement()) @db.UnsignedInt
+  rangoEdad RangoEdad @default(NO_INFORMADO)
+  sexo      String?   @db.VarChar(20)
+  comuna    String?   @db.VarChar(100)
+  // La API asigna el día; no se almacena la hora de participación.
+  fecha     DateTime  @db.Date
+
+  @@index([fecha, rangoEdad, sexo, comuna])
+}
+
+model ColaTelemetria {
+  eventId   String   @id @db.Char(36)
+  // Validar en la API: excluir demografía, imágenes e identificadores personales.
+  datos     Json
+  procesado Boolean  @default(false)
+  fecha     DateTime @default(now()) @db.DateTime(3)
+
+  @@index([procesado, fecha])
+}
