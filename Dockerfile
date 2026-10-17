@@ -2,17 +2,16 @@ FROM node:24-bookworm-slim AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 
-# Instalamos openssl (para Prisma) y git (para que pnpm pueda resolver dependencias de GitHub como aframe)
 RUN apt-get update -y && apt-get install -y openssl git && rm -rf /var/lib/apt/lists/*
 RUN npm install -g pnpm@12.11.2
 
 WORKDIR /app
 
-# 1. Instalar dependencias
+# 1. Instalar dependencias permitiendo subdependencias exóticas y aprobando los scripts de Prisma/Esbuild
 FROM base AS dependencies
 COPY package.json pnpm-lock.yaml .npmrc* ./
 RUN rm -f pnpm-workspace.yaml
-RUN pnpm install --config.block-exotic-subdeps=false
+RUN pnpm install --config.block-exotic-subdeps=false --config.only-built-dependencies=@prisma/engines,@parcel/watcher,esbuild,prisma,canvas,core-js,unrs-resolver,vue-demi
 
 # 2. Compilar aplicación Nuxt 4 y cliente Prisma
 FROM base AS build
