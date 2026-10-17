@@ -39,7 +39,7 @@ try {
     await esperar(100)
   }
   assert.ok(listo, 'Nitro debe iniciar')
-  for (const ruta of ['/api/admin', '/api/admin/session', '/api/admin/session?x=1', '/api/%61dmin/session', '/api//admin/session']) {
+  for (const ruta of ['/api/admin', '/api/admin/metricas', '/api/admin/session', '/api/admin/session?x=1', '/api/%61dmin/session', '/api//admin/session']) {
     const r = await fetch(origen + ruta)
     assert.ok([401, 404].includes(r.status), `${ruta} no debe permitir acceso público`)
   }
@@ -57,6 +57,8 @@ try {
   const autenticado = await fetch(origen + '/api/admin/session', { headers: { cookie } })
   assert.equal(autenticado.status, 200)
   assert.equal(autenticado.headers.get('cache-control'), 'no-store')
+  assert.equal((await fetch(origen + '/api/admin/metricas?tamanoPagina=51', { headers: { cookie } })).status, 400)
+  assert.equal((await fetch(origen + '/api/admin/metricas', { headers: { cookie } })).status, 503)
   assert.equal((await fetch(origen + '/api/admin/session', { headers: { 'x-__host-angostura-admin-session': cookie.split('=').slice(1).join('=') } })).status, 401)
   assert.equal((await post('/api/auth/logout', {}, { cookie, origin: 'https://otro.example' })).status, 403)
   assert.equal((await post('/api/auth/logout', {}, { cookie })).status, 204)

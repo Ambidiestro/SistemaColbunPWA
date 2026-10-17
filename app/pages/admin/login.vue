@@ -9,7 +9,7 @@ async function entrar() {
   error.value = ''
   try {
     await $fetch('/api/auth/login', { method: 'POST', body: { password: password.value }, retry: 0 })
-    await navigateTo('/admin')
+    await navigateTo('/admin/dashboard')
   } catch (cause) {
     const status = (cause as { statusCode?: number }).statusCode
     error.value = status === 401
