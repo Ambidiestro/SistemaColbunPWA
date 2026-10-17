@@ -7,12 +7,12 @@ RUN npm install -g pnpm@12.11.2
 
 WORKDIR /app
 
-# 1. Instalar dependencias
+# 1. Instalar dependencias exentas de restricciones exóticas
 FROM base AS dependencies
-# Copiamos package.json, lockfile, el .npmrc y limpiamos workspaces fantasmas
 COPY package.json pnpm-lock.yaml .npmrc* ./
 RUN rm -f pnpm-workspace.yaml
-RUN pnpm install
+# Forzamos con la bandera --config.block-exotic-subdeps=false que acepte A-Frame y subdependencias Git
+RUN pnpm install --config.block-exotic-subdeps=false
 
 # 2. Compilar aplicación Nuxt 4 y cliente Prisma
 FROM base AS build
