@@ -1,0 +1,16 @@
+node_modules
+.nuxt
+.output
+.nitro
+.cache
+.data
+.git
+.codex
+.agents
+.env
+.env.*
+!.env.example
+server/generated
+tests
+docs
+*.log

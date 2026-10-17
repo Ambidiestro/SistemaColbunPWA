@@ -1,5 +1,8 @@
 packages:
   - '.'
+blockExoticSubdeps: true
+strictDepBuilds: true
+sideEffectsCache: true
   
 allowBuilds:
   '@parcel/watcher': false

@@ -1,59 +1,66 @@
-# Desplegar y probar el primer recorrido
+# Despliegue Docker, instalación y telemetría
 
-La PWA y el futuro servidor/API se publican juntos en **https://web1.ambidiestro.dev**. R2 continúa en **https://assets.ambidiestro.dev**. El procesamiento de cámara ocurre en el teléfono, no en la máquina virtual.
+Actualizado: 17-10-2026. Aplicación: **https://web1.ambidiestro.dev**. Recursos AR: **https://assets.ambidiestro.dev**.
 
-## Antes de probar
+## Instalación PWA
 
-Comprobación del 16-10-2026: `/ar/pez.glb` responde 200, pesa 5.822.328 bytes y pasó la validación de GLB autocontenido. **`/ar/target1.mind` a `/ar/target4.mind` responden 404.** Subir esos cuatro archivos y conservar las imágenes físicas con las que se compilaron. Un archivo `.mind` por estación, con un solo target. El mismo pez sirve provisionalmente para las cuatro.
+La comprobación remota respondió correctamente por HTTPS, pero `/manifest.webmanifest`, `/icons/pwa-192.png` y `/icons/pwa-512.png` devolvieron **404**. El funcionamiento offline comunicado por el usuario no prueba la instalación. Se incorporaron manifiesto público, PNG de 192/512 px, variante maskable, icono Apple y botón de instalación cuando el navegador lo permite.
 
-La respuesta HEAD del modelo permite el origen `https://web1.ambidiestro.dev`. Falta comprobar el flujo de descarga desde el navegador publicado. Para probar localmente se debe permitir también `http://localhost:3000` en CORS de R2.
+1. Subir los cambios al repositorio y **reconstruir/desplegar** en Coolify; reiniciar el contenedor antiguo no incorpora archivos nuevos.
+2. Mantener Build Pack **Dockerfile**, archivo `/Dockerfile`, etapa final `runner` (o destino vacío), puerto interno **3000** y dominio HTTPS anterior. Retirar comandos heredados de Nixpacks.
+3. Verificar que `/manifest.webmanifest` devuelve JSON y que `/icons/pwa-192.png`, `/icons/pwa-512.png` y `/icons/pwa-maskable-512.png` muestran imágenes. Deben responder 200, no HTML.
+4. Cerrar pestañas antiguas, abrir con conexión y aceptar **Actualizar aplicación** si aparece. En Android/Chrome usar **Instalar aplicación** o el menú. En Safari/iPhone: Compartir → Añadir a pantalla de inicio.
+5. Preparar nuevamente el recorrido: una actualización puede cambiar los nombres de los motores. Probar modo avión desde el icono instalado y las cuatro estaciones. Evitar navegación privada. No borrar datos del sitio como primer intento: elimina descargas y progreso.
 
-## Coolify
+Si persiste el rechazo, revisar Application → Manifest/Service Workers en DevTools para obtener la causa exacta. La instalación en teléfono queda pendiente tras redesplegar.
 
-1. Conectar el repositorio del proyecto a una aplicación de Coolify. Si aún no existe un repositorio remoto, crearlo y subir el código, incluyendo `pnpm-lock.yaml` y `pnpm-workspace.yaml`. No subir `.env`, `node_modules` ni `.output`.
-2. Configurar los siguientes valores y desplegar:
+## Dockerfile y pnpm
 
-| Campo | Valor |
-| --- | --- |
-| Build Pack / estrategia | Nixpacks |
-| Tipo | Web application / Dynamic (servidor Node) |
-| Base Directory | `/` |
-| Node | `24` (`NIXPACKS_NODE_VERSION=24`, disponible durante build) |
-| Gestor | pnpm `12.11.2`, según `package.json` |
-| Install Command | `pnpm install --frozen-lockfile` |
-| Build Command | `pnpm build` |
-| Start Command | `node .output/server/index.mjs` |
-| Puerto interno / Ports Exposes | `3000` |
-| Dominio | `https://web1.ambidiestro.dev` |
-| Variables de ejecución | `NITRO_HOST=0.0.0.0`, `NITRO_PORT=3000`, `NODE_ENV=production` |
+- Se conservan `pnpm-workspace.yaml`, los overrides de A-Frame y el lockfile congelado. Las opciones de pnpm están en YAML; `.npmrc` queda para configuración del registro. [Migración oficial de pnpm 11](https://pnpm.io/blog/releases/11.0).
+- La instalación omite scripts hasta copiar las fuentes; después ejecuta explícitamente Prisma y `nuxt prepare`. Mantiene los controles sobre dependencias Git y scripts desconocidos.
+- `.dockerignore` excluye dependencias Windows, artefactos previos y `.env`. Prisma se genera dentro de Linux usando una URL ficticia solo durante ese comando, sin conectarse a MySQL.
+- La etapa final ejecuta Node sin privilegios y contiene solo `.output`. El build comprueba manifiesto e iconos.
+- No se construyó la imagen localmente: no hay Docker disponible. Coolify debe validar esta revisión en Linux.
 
-Si Nixpacks no prepara esa versión de pnpm, usar como instalación `npm install -g pnpm@12.11.2 && pnpm install --frozen-lockfile`.
+## Activar MySQL
 
-3. El DNS debe llevar al proxy de Coolify; HTTPS debe tener certificado válido. Si la VM está en una red doméstica, debe existir una ruta pública hacia el proxy (por ejemplo, puertos 80/443 dirigidos a la VM). El puerto 3000 es interno; Coolify publica HTTPS mediante su proxy.
-4. Abrir el dominio y entrar en Descargas. Esta fase no utiliza MySQL ni necesita credenciales de BD. La caché offline vive en cada navegador/teléfono, no en un volumen de la VM.
+Configurar variables de **ejecución** en Coolify:
 
-Los nombres de los campos pueden variar según la versión de Coolify. Referencias: [despliegue con Nixpacks](https://coolify.io/docs/applications/builds/nixpacks/deploy), [servidor Node de Nitro](https://nitro.build/deploy/runtimes/node).
+```dotenv
+APP_ORIGIN=https://web1.ambidiestro.dev
+DATABASE_URL=mysql://USUARIO:CLAVE_CODIFICADA@HOST_MYSQL:3306/angostura
+```
 
-## Prueba en teléfono
+Usar un hostname accesible desde la red del contenedor; `localhost` no sirve si MySQL está en otro contenedor. Codificar caracteres especiales de la contraseña en la URL. No enviar credenciales por chat ni incluirlas en variables públicas de Nuxt.
 
-1. Con Wi-Fi/datos, abrir `https://web1.ambidiestro.dev/descargas` y pulsar **Preparar todo el recorrido**.
-2. Esperar **Todo listo**: se comprueban el precache de la aplicación, ambos motores y los cinco archivos únicos de R2 (pez compartido + cuatro targets). Un 404, descarga parcial o falta de espacio no debe habilitar el botón de inicio.
-3. Abrir una estación, pulsar **Iniciar cámara** y permitirla. Apuntar al target correspondiente. Repetir las cuatro estaciones y comprobar **Salir**, **Reiniciar** y ocultar la pestaña: la cámara debe apagarse.
-4. Cerrar la pestaña, activar modo avión y desactivar también Wi-Fi. Reabrir la misma URL en el mismo navegador/perfil. Deben funcionar portada, Descargas y las cuatro estaciones con sus archivos ya guardados.
-5. En otro dispositivo o tras borrar los datos del sitio, abrir una estación con conexión sin descargarla: debe dirigir a Descargas. Una primera visita completamente sin conexión no puede cargar una aplicación que nunca fue guardada.
-6. En DevTools de escritorio: Application → Service Workers debe mostrar el worker activo; Cache Storage debe contener `angostura-assets-v1`, `angostura-ar-runtime-v1` y el precache de Workbox. Borrar solo un `.mind` de la caché debe bloquear esa estación al volver a comprobarla.
-
-No usar navegación privada para la prueba de persistencia. El navegador puede desalojar cachés; el permiso de almacenamiento persistente es una solicitud, no una garantía.
-
-Los iconos de instalación siguen pendientes: esta prueba se realiza en el navegador. No confundir aprobar el recorrido offline con haber validado la instalación PWA en Android/iOS.
-
-## Prueba en el PC
+La migración inicial está en `prisma/migrations/20261017000000_initial`. Para una **BD nueva vacía**, ejecutarla una vez desde el proyecto completo con `DATABASE_URL` configurada:
 
 ```sh
+pnpm db:migrate
+```
+
+El contenedor `runner` no incluye pnpm ni Prisma CLI. Como alternativa, construir la etapa `migrations` del Dockerfile y ejecutarla como trabajo puntual con la variable real y acceso a la red de MySQL. Su comando ya es `prisma migrate deploy`. Si la BD contiene estas tablas, revisar su estado y establecer la línea base antes de aplicar la migración inicial; no borrar tablas.
+
+Sin BD configurada, la API devuelve 503 y los eventos permanecen en el teléfono para reintentar. El recorrido y el pasaporte funcionan sin MySQL.
+
+## Probar progreso y sincronización
+
+1. Preparar el recorrido. En modo avión detectar un target: la estación debe aparecer visitada en `/pasaporte`, incluso después de cerrar y abrir.
+2. En DevTools → IndexedDB → `angostura-visitante-v1`, revisar `pasaporte` y `telemetria`. Progreso y evento se guardan en una transacción. Detectar nuevamente el mismo target no duplica la visita.
+3. Recuperar conexión con MySQL disponible: se envían lotes de hasta 50 a **`/api/telemetry/sync`**. Solo se eliminan eventos confirmados. Reintenta al abrir, recuperar conexión y mientras la página está visible; no exige Background Sync.
+4. Comprobar `ColaTelemetria` en MySQL. `eventId` impide duplicar un evento. Fallos de red/503 conservan la cola. `procesado=false` espera al futuro agregador de métricas.
+5. El UUID del visitante permanece en IndexedDB. Solo se envían UUID independiente por evento, tipo, estación y opción A–D cuando corresponda. No se transmiten imágenes, UUID de visitante, demografía ni texto libre. Esto no certifica anonimato ni cumplimiento legal completo.
+
+API de trivia preparada: `guardarProgreso(1, { opcionId: 'A' })`. Faltan preguntas y pantalla. Cambiar una respuesta genera otro evento; el panel deberá distinguir acciones de respuestas finales y no inferir visitantes únicos. Reiniciar el pasaporte borra progreso y renueva su UUID en la siguiente interacción; conserva eventos pendientes y no retira métricas ya enviadas.
+
+## Prueba local
+
+```sh
+pnpm db:generate
 pnpm build
 pnpm start
 ```
 
-Abrir `http://localhost:3000`. `pnpm dev` sirve para trabajar en la interfaz; esta configuración no activa el SW en desarrollo. En un teléfono, una IP local con HTTP no sustituye el dominio HTTPS para usar la cámara.
+Generar requiere `DATABASE_URL` en `.env`, aunque no conecte a la BD. Abrir `http://localhost:3000`; `pnpm dev` no activa el SW. En un teléfono usar HTTPS: una IP local con HTTP no sustituye el contexto seguro. La VM debe estar encendida y accesible para descargar o sincronizar; la experiencia descargada funciona sin ella.
 
-Tras desplegar una versión nueva, cerrar todas las pestañas de la PWA y reabrir con conexión para permitir que se active el nuevo SW. Al cambiar el pez o un target, publicar una URL nueva y actualizar `app/data/estaciones.ts`; sobrescribir la misma URL conserva la copia antigua por CacheFirst.
+Publicar URLs nuevas al sustituir GLB/targets y actualizar `app/data/estaciones.ts`: CacheFirst conserva archivos con la misma URL. El navegador puede desalojar la caché; revalidar antes de iniciar AR.

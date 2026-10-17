@@ -1,14 +1,17 @@
 # Angostura AR — estado y siguiente paso
 
-Actualizado: 16-10-2026. Documento para compartir con la otra IA; describe el código existente, no una certificación de producción.
+Actualizado: 17-10-2026. Documento para compartir con la otra IA; describe el código existente, no una certificación de producción.
 
 ## Implementado
 
 | Parte | Estado real |
 | --- | --- |
 | Nuxt 4.6.1 + Nuxt UI | Portada con cuatro estaciones, navegación en español y fuentes del sistema. |
-| PWA / Workbox | Manifest, navegación pública offline, caché de recursos R2 y soporte Range. Faltan iconos e instalación validada. |
-| Prisma 7 / MySQL | Dependencias, esquema, configuración y cliente generado. Sin conexión ni migración a una BD real. |
+| PWA / Workbox | Manifest público, iconos 192/512/maskable/Apple, instalación/actualización, navegación offline, caché R2 y Range. Falta validar instalación móvil tras redesplegar. |
+| Prisma 7 / MySQL | Cliente Nitro con adaptador MariaDB, migración inicial y API de recepción. Sin conexión ni migración a una BD real. |
+| Docker / Coolify | Dockerfile revisado, lockfile congelado, controles de pnpm en YAML, `.dockerignore` y ejecución sin privilegios. Pendiente construir esta revisión en Coolify. |
+| Pasaporte | `/pasaporte`, UUID exclusivamente local, visitas y respuestas en IndexedDB. Detectar un target registra la visita sin duplicarla. |
+| Telemetría | Cola IndexedDB, escritura atómica con progreso, lotes de 50, reintentos y confirmación antes de borrar. API validada e inserción idempotente por `eventId`. |
 | Descarga de estaciones | `/descargas`: estima cuota/tamaños sin duplicar el pez, descarga motores y recursos, solicita persistencia y verifica cachés antes de habilitar el inicio. |
 | Catálogo | `app/data/estaciones.ts`, incluido en el bundle offline. Cuatro estaciones, un GLB compartido y cuatro `.mind`. |
 | Visor AR | `/estacion/[id]` valida archivos, motor y precache antes de montar `ArViewer.client.vue`; muestra recuperación si falta contenido. |
@@ -28,20 +31,20 @@ Actualizado: 16-10-2026. Documento para compartir con la otra IA; describe el c�
 
 ## Orden de trabajo pendiente
 
-1. **Primer recorrido funcional:** código conectado. Subir los cuatro targets que ahora devuelven 404 y comprobar descarga → cerrar → modo avión → abrir las cuatro estaciones. Instrucciones en `docs/PRUEBAS_COOLIFY.md`.
-2. **Instalación PWA:** iconos 192/512, interfaz de instalación/actualización, HTTPS y pruebas Android/iOS. Evitar actualizaciones durante una experiencia AR.
-3. **MySQL y API:** configurar `DATABASE_URL` en `.env`, cliente Nitro con adaptador MariaDB, migración y carga de cuatro estaciones; validación de entradas y límites de peticiones.
-4. **Progreso del visitante:** almacenamiento local del pasaporte/trivias y preferencias, reinicio/borrado y UUID local solo si hace falta. El visitante no necesita una sesión autenticada de administrador.
-5. **Telemetría:** cola del dispositivo en IndexedDB, envío por lotes con `eventId`, reintentos e idempotencia en servidor. La tabla `ColaTelemetria` de MySQL no sustituye esa cola local. Reintentar al abrir/recuperar conexión; Background Sync no debe ser el único mecanismo.
+1. **Recorrido:** el usuario confirmó descarga y funcionamiento en modo avión en su teléfono. Completar matriz de cuatro targets, arranque tras cerrar y distintos teléfonos. Instrucciones en `docs/PRUEBAS_COOLIFY.md`.
+2. **Instalación PWA:** redesplegar manifiesto/iconos y verificar instalación Android/iOS. El despliegue anterior devolvía 404 para estos recursos; HTTPS sí respondió. Evitar actualizaciones durante una experiencia AR.
+3. **MySQL:** configurar `DATABASE_URL`, aplicar migración en BD vacía y comprobar recepción/reenvío de eventos contra MySQL real. Incorporar límites de frecuencia en proxy/API antes de exposición masiva; la API ya limita tamaño, tipo y forma de los datos.
+4. **Trivias:** completar preguntas, opciones A–D y pantalla de respuesta. La persistencia está preparada; no hay todavía contenido de trivia ni puntuación. El visitante no necesita una sesión autenticada de administrador.
+5. **Métricas:** desarrollar agregación y retención de `ColaTelemetria`. El UUID del visitante no se transmite: estos eventos cuentan acciones, no visitantes únicos ni respuestas finales vinculadas por persona. La sincronización requiere la aplicación abierta/visible; no se promete ejecución con la aplicación cerrada.
 6. **Demografía y privacidad:** formulario opcional, rangos, separación de progreso/UUID, agregación y supresión de grupos pequeños, retención/borrado y revisión del aviso/base jurídica, incluidos menores. No declarar anonimización irreversible solo por eliminar UUID.
 7. **Administración:** autenticación de administradores en servidor, autorización en cada API, CMS/versionado de estaciones y panel de métricas agregadas. Ocultar páginas mediante middleware de cliente no protege una API.
 8. **Validación final:** detección y escala de modelos en terreno, ≥30 FPS, reconocimiento <2 s, batería/memoria, contraste al sol, controles ≥44 px, prueba de sincronización/carga del informe y auditoría de red sin imágenes de cámara. Cero defectos críticos antes de entregar.
 
 ## Información necesaria para el siguiente paso
 
-- URLs incorporadas: `/ar/pez.glb` compartido y `/ar/target1.mind` a `/ar/target4.mind`. El modelo responde 200 y pasó la validación; los cuatro targets responden 404. Falta subirlos y disponer de las imágenes imprimibles.
-- Dominio confirmado: `https://web1.ambidiestro.dev`. HEAD de R2 permite ese origen. Falta la prueba en el navegador publicado.
-- Cuando integremos MySQL: servidor y BD disponibles; las credenciales se configuran localmente en `.env`, no en el chat.
+- URLs incorporadas: `/ar/pez.glb` compartido y `/ar/target1.mind` a `/ar/target4.mind`. El usuario comunica funcionamiento offline; la observación anterior de targets 404 es histórica. Conservar imágenes imprimibles y verificar las cuatro estaciones.
+- Dominio confirmado y desplegado en Coolify: `https://web1.ambidiestro.dev`.
+- Falta MySQL accesible desde el contenedor. Configurar credenciales como variables de ejecución, no en el chat; seguir la guía de migración.
 
 ## Uso del visor en la ruta
 
@@ -58,10 +61,11 @@ Eventos disponibles: `salir`, `detectado(id)`, `perdido(id)` y `error(mensaje)`.
 
 ## Verificación realizada
 
-- 18 pruebas automatizadas: descarga/reutilización sin red, modelo compartido sin duplicados, recuperación parcial, cuota/HTTP inválido, precache incompleto, validación GLB/URL y cierre de cámara con permiso tardío.
+- 28 pruebas automatizadas: las 18 originales de descargas/AR y 10 nuevas sobre persistencia, transacciones, duplicados, lotes/reintentos, contrato de datos y manifiesto/iconos.
 - ESLint sin errores. Comprobación TypeScript/Vue sin errores de tipos, con aviso pendiente de resolución del plugin `vue-router/volar/sfc-route-blocks`.
-- Build Nuxt correcto con las rutas y el visor integrados; precache de aplicación 622,39 KiB. Motores pesados separados y excluidos de ese precache. La descarga AR completa se mide aparte.
+- Build Nuxt correcto con pasaporte y endpoint integrados; precache de aplicación 651,81 KiB. Motores pesados separados y excluidos de ese precache. La descarga AR completa se mide aparte.
+- Servidor compilado: manifiesto, tres iconos PWA y SW responden 200 con tipos correctos. API: lote inválido/datos extra → 400, cuerpo mayor de 16 KiB → 413, BD sin configurar → 503.
 - Se retiró la dependencia de fuentes externas. Permanece un aviso del build Windows sobre `cache-driver.mjs` de Nitro; comprobar también el despliegue en la VM.
-- Pendientes: prueba con cámara/target real, CORS real, instalación móvil, recorrido completo en modo avión y conexión MySQL. **No se declara listo para producción.**
+- Pendientes: instalación tras redesplegar, matriz completa de pruebas móviles, imagen Docker revisada y conexión/migración MySQL real. **No se declara listo para producción.**
 
 Referencia de versiones: [instalación oficial MindAR](https://hiukim.github.io/mind-ar-js-doc/installation/).

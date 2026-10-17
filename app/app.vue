@@ -31,7 +31,16 @@ useSeoMeta({ description: 'Explora las cuatro estaciones de realidad aumentada d
           >
             Descargas
           </UButton>
+          <UButton
+            to="/pasaporte"
+            color="neutral"
+            variant="ghost"
+            class="min-h-11"
+          >
+            Pasaporte
+          </UButton>
         </nav>
+        <PwaActions />
       </UContainer>
     </header>
     <main><NuxtPage /></main>

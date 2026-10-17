@@ -13,7 +13,11 @@ export default defineNuxtConfig({
   app: {
     head: {
       meta: [{ name: 'theme-color', content: '#0f172a' }],
-      link: [{ rel: 'manifest', href: '/manifest.webmanifest' }]
+      link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
+        { rel: 'icon', type: 'image/png', href: '/icons/pwa-192.png' }
+      ]
     }
   },
   css: ['~/assets/css/main.css'],
@@ -22,6 +26,7 @@ export default defineNuxtConfig({
   routeRules: {
     '/': { prerender: true },
     '/sw.js': { headers: { 'cache-control': 'no-cache' } },
+    '/manifest.webmanifest': { headers: { 'cache-control': 'no-cache' } },
     '/admin/**': { headers: { 'cache-control': 'no-store' } },
     '/api/**': { headers: { 'cache-control': 'no-store' } }
   },
@@ -43,8 +48,9 @@ export default defineNuxtConfig({
     filename: 'sw.js',
     scope: '/',
     registerType: 'prompt',
+    client: { installPrompt: true },
     injectManifest: {
-      globPatterns: ['**/*.{js,css,html,json,png,svg,ico,wasm,woff2}'],
+      globPatterns: ['**/*.{js,css,html,json,webmanifest,png,svg,ico,wasm,woff2}'],
       globIgnores: [
         'admin/**', 'api/**', 'vendor/**', '**/*.map',
         '**/aframe-master.min.*.js', '**/mindar-image-aframe.prod.*.js'
@@ -52,21 +58,7 @@ export default defineNuxtConfig({
       // Límite por archivo; no sustituye la medición del peso inicial total.
       maximumFileSizeToCacheInBytes: 3 * 1024 * 1024
     },
-    manifest: {
-      id: '/',
-      name: 'Angostura AR',
-      short_name: 'Angostura',
-      lang: 'es-CL',
-      start_url: '/',
-      scope: '/',
-      display: 'standalone',
-      theme_color: '#0f172a',
-      background_color: '#0f172a',
-      // Pendiente: crear ambos PNG en public/icons/.
-      icons: [
-        { src: '/icons/pwa-192.png', sizes: '192x192', type: 'image/png' },
-        { src: '/icons/pwa-512.png', sizes: '512x512', type: 'image/png' }
-      ]
-    }
+    // Única fuente: public/manifest.webmanifest, copiado también al contenedor.
+    manifest: false
   }
 })

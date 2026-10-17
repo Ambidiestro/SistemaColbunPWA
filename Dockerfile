@@ -1,44 +1,25 @@
-FROM node:24-bookworm-slim AS base
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-
-RUN apt-get update -y && apt-get install -y openssl git && rm -rf /var/lib/apt/lists/*
-RUN npm install -g pnpm@12.11.2
-
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
-
-# 1. Instalar dependencias desactivando las restricciones estrictas de scripts nativos
-FROM base AS dependencies
-COPY package.json pnpm-lock.yaml ./
-RUN rm -f pnpm-workspace.yaml
-
-# Modificación definitiva para pnpm v11/v12:
-# Cambiamos strict-dep-builds a false para que los scripts desconocidos muestren un warning en vez de abortar el despliegue.
-RUN pnpm install \
-    --config.block-exotic-subdeps=false \
-    --config.ignore-scripts=false \
-    --config.strict-dep-builds=false
-
-# 2. Compilar aplicación Nuxt 4 y cliente Prisma
-FROM base AS build
-COPY --from=dependencies /app/node_modules ./node_modules
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN npm install -g pnpm@12.11.2
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+# La preparación de Nuxt requiere las fuentes; se ejecuta después de COPY.
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
-RUN rm -f pnpm-workspace.yaml
-ENV NODE_ENV=production
+RUN pnpm rebuild @prisma/engines prisma
+RUN pnpm exec nuxt prepare
+# generate solo necesita el esquema, no una conexión real ni secretos de producción.
+RUN DATABASE_URL=mysql://build:build@localhost:3306/angostura pnpm exec prisma generate
+RUN pnpm build && test -s .output/public/manifest.webmanifest && test -s .output/public/icons/pwa-192.png && test -s .output/public/icons/pwa-512.png
 
-RUN npx prisma generate
-RUN pnpm run build
+FROM build AS migrations
+CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
 
-# 3. Contenedor final de producción
 FROM node:24-bookworm-slim AS runner
 WORKDIR /app
-ENV NODE_ENV=production
-ENV PORT=3000
-ENV HOST=0.0.0.0
-
-RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
-
-COPY --from=build /app/.output ./.output
-
+ENV NODE_ENV=production NITRO_PORT=3000 NITRO_HOST=0.0.0.0
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=build --chown=node:node /app/.output ./.output
+USER node
 EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]

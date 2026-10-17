@@ -1,0 +1,108 @@
+import 'fake-indexeddb/auto'
+import assert from 'node:assert/strict'
+import { beforeEach, afterEach, mock, test } from 'node:test'
+import { abrirDb, leerPasaporte, modificarPasaporte, pendientes, pasaporteVacio } from '../../lib/offline/db.ts'
+import { guardarProgresoLocal, reiniciarPasaporteLocal } from '../../lib/offline/pasaporte.ts'
+import { intentarSincronizar } from '../../lib/offline/sync.ts'
+import { validarLote } from '../../shared/telemetria.ts'
+
+let ahora = Date.now()
+beforeEach(async () => {
+  ahora += 1_000_000
+  mock.method(Date, 'now', () => ahora)
+  const db = await abrirDb()
+  await new Promise<void>((resolve) => {
+    const tx = db.transaction(['pasaporte', 'telemetria'], 'readwrite')
+    tx.objectStore('pasaporte').clear()
+    tx.objectStore('telemetria').clear()
+    tx.oncomplete = () => resolve()
+  })
+})
+afterEach(() => mock.restoreAll())
+
+test('persiste UUID, visita y trivia; redetectar no duplica eventos', async () => {
+  assert.equal((await leerPasaporte()).uuid, null)
+  const inicial = await guardarProgresoLocal(1, { opcionId: 'B' })
+  await guardarProgresoLocal(1, { opcionId: 'B' })
+  const guardado = await leerPasaporte()
+  assert.equal(guardado.uuid, inicial.uuid)
+  assert.deepEqual(guardado.estacionesVisitadas, [1])
+  assert.deepEqual(guardado.respuestasTrivias, { 1: { opcionId: 'B' } })
+  assert.equal((await pendientes()).length, 2)
+})
+test('escrituras simultáneas conservan ambas estaciones', async () => {
+  await Promise.all([guardarProgresoLocal(1), guardarProgresoLocal(2)])
+  assert.deepEqual((await leerPasaporte()).estacionesVisitadas.sort(), [1, 2])
+  assert.equal((await pendientes()).length, 2)
+})
+test('fallo al encolar revierte también el progreso', async () => {
+  mock.method(crypto, 'randomUUID', () => '11111111-1111-4111-8111-111111111111')
+  await guardarProgresoLocal(1)
+  await assert.rejects(guardarProgresoLocal(2))
+  assert.deepEqual((await leerPasaporte()).estacionesVisitadas, [1])
+  assert.equal((await pendientes()).length, 1)
+})
+test('reiniciar cambia la identidad local en la próxima interacción y conserva la cola', async () => {
+  const anterior = await guardarProgresoLocal(1)
+  await reiniciarPasaporteLocal()
+  assert.deepEqual(await leerPasaporte(), pasaporteVacio())
+  const nuevo = await guardarProgresoLocal(2)
+  assert.notEqual(nuevo.uuid, anterior.uuid)
+  assert.equal((await pendientes()).length, 2)
+})
+test('reintenta sin perder IDs y nunca transmite el UUID del visitante', async () => {
+  const pasaporte = await guardarProgresoLocal(1)
+  const ids = (await pendientes()).map(e => e.eventId)
+  const fetch = mock.method(globalThis, 'fetch', async () => {
+    throw new Error('Sin red')
+  })
+  assert.ok((await intentarSincronizar()).error)
+  assert.deepEqual((await pendientes()).map(e => e.eventId), ids)
+  ahora += 600_000
+  fetch.mock.mockImplementation(async (url, options) => {
+    assert.equal(url, '/api/telemetry/sync')
+    assert.equal(options?.credentials, 'omit')
+    assert.ok(!String(options?.body).includes(pasaporte.uuid!))
+    const body = JSON.parse(String(options?.body))
+    assert.deepEqual(validarLote(body).map(e => e.eventId), ids)
+    return Response.json({ accepted: ids })
+  })
+  assert.equal((await intentarSincronizar()).enviados, 1)
+  assert.equal((await pendientes()).length, 0)
+})
+test('servidor 503 mantiene los eventos para el siguiente intento', async () => {
+  await guardarProgresoLocal(1)
+  mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }))
+  assert.ok((await intentarSincronizar()).error)
+  assert.equal((await pendientes()).length, 1)
+})
+test('confirmación inválida no elimina ningún evento', async () => {
+  await guardarProgresoLocal(1)
+  mock.method(globalThis, 'fetch', async () => Response.json({ accepted: [crypto.randomUUID()] }))
+  assert.ok((await intentarSincronizar()).error)
+  assert.equal((await pendientes()).length, 1)
+})
+test('envía lotes de hasta 50 y evita sincronizaciones simultáneas en la pestaña', async () => {
+  await modificarPasaporte(actual => ({ pasaporte: actual, eventos: Array.from({ length: 120 }, () => ({ tipo: 'estacion_visitada', estacionId: 1 })) }))
+  const tamanos: number[] = []
+  mock.method(globalThis, 'fetch', async (_url, options) => {
+    const lote = validarLote(JSON.parse(String(options?.body)))
+    tamanos.push(lote.length)
+    return Response.json({ accepted: lote.map(e => e.eventId) })
+  })
+  const primera = intentarSincronizar()
+  assert.equal(primera, intentarSincronizar())
+  assert.equal((await primera).enviados, 120)
+  assert.deepEqual(tamanos, [50, 50, 20])
+})
+test('contrato del servidor excluye UUID, demografía, texto libre y estaciones inválidas', () => {
+  const evento = { eventId: crypto.randomUUID(), datos: { tipo: 'estacion_visitada', estacionId: 1 } }
+  assert.equal(validarLote({ eventos: [evento] }).length, 1)
+  for (const datos of [
+    { ...evento.datos, uuid: crypto.randomUUID() },
+    { ...evento.datos, comuna: 'Colbún' },
+    { ...evento.datos, estacionId: 5 },
+    { tipo: 'trivia_respondida', estacionId: 1, opcionId: 'Nombre personal' }
+  ]) assert.throws(() => validarLote({ eventos: [{ ...evento, datos }] }))
+  assert.throws(() => validarLote({ eventos: [evento, evento] }))
+})
