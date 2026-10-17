@@ -1,6 +1,6 @@
 # Despliegue Docker, instalación y telemetría
 
-Actualizado: 17-10-2026. Aplicación: **https://web1.ambidiestro.dev**. Recursos AR: **https://assets.ambidiestro.dev**.
+Actualizado: 17-10-2026. Aplicación: **https://web2.ambidiestro.dev**. Recursos AR: **https://assets.ambidiestro.dev**.
 
 ## Instalación PWA
 
@@ -29,7 +29,7 @@ Para configurar los nuevos secretos del administrador y probar el formulario, se
 Configurar variables de **ejecución** en Coolify:
 
 ```dotenv
-APP_ORIGIN=https://web1.ambidiestro.dev
+APP_ORIGIN=https://web2.ambidiestro.dev
 DATABASE_URL=mysql://USUARIO:CLAVE_CODIFICADA@HOST_MYSQL:3306/angostura
 ```
 

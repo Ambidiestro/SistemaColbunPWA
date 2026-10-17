@@ -45,7 +45,7 @@ Actualizado: 17-10-2026. Documento para compartir con la otra IA; describe el c�
 ## Información necesaria para el siguiente paso
 
 - URLs incorporadas: `/ar/pez.glb` compartido y `/ar/target1.mind` a `/ar/target4.mind`. El usuario comunica funcionamiento offline; la observación anterior de targets 404 es histórica. Conservar imágenes imprimibles y verificar las cuatro estaciones.
-- Dominio confirmado y desplegado en Coolify: `https://web1.ambidiestro.dev`.
+- Dominio confirmado y desplegado en Coolify: `https://web2.ambidiestro.dev`.
 - Falta MySQL accesible desde el contenedor. Configurar credenciales como variables de ejecución, no en el chat; seguir la guía de migración.
 
 ## Uso del visor en la ruta

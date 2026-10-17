@@ -7,7 +7,7 @@ function entorno(disponible: number) {
   for (const [key, value] of Object.entries({
     navigator: { storage: { estimate: async () => ({ quota: disponible, usage: 0 }) } },
     caches: { open: async () => ({ match: async () => undefined }) },
-    location: { origin: 'https://web1.ambidiestro.dev' }
+    location: { origin: 'https://web2.ambidiestro.dev' }
   })) Object.defineProperty(globalThis, key, { value, configurable: true })
 }
 afterEach(() => {

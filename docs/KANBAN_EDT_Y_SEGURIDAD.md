@@ -42,7 +42,7 @@ Sin dependencias nuevas: sesiones selladas de Nitro/H3 y scrypt de Node. Ejecuta
 pnpm admin:hash
 ```
 
-Pide dos veces la contraseña sin mostrarla. Copiar los valores generados **ADMIN_PASSWORD_HASH** y **ADMIN_SESSION_SECRET** a variables de ejecución de Coolify, junto a `APP_ORIGIN=https://web1.ambidiestro.dev`. No pegarlos en el chat ni en Git. Reconstruir/desplegar y abrir `/admin/login`. El comando no está disponible dentro de la imagen final, que solo contiene `.output`.
+Pide dos veces la contraseña sin mostrarla. Copiar los valores generados **ADMIN_PASSWORD_HASH** y **ADMIN_SESSION_SECRET** a variables de ejecución de Coolify, junto a `APP_ORIGIN=https://web2.ambidiestro.dev`. No pegarlos en el chat ni en Git. Reconstruir/desplegar y abrir `/admin/login`. El comando no está disponible dentro de la imagen final, que solo contiene `.output`.
 
 La cookie de producción usa prefijo `__Host-`, HttpOnly, Secure, SameSite=Strict y Path=/; no se guarda token administrativo en localStorage. Solo desarrollo con `pnpm dev` usa cookie sin Secure. La API exige Origin correcto en operaciones que cambian estado; no confía en Host/X-Forwarded-Host para decidir ese origen.
 

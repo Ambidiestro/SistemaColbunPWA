@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 
 export function exigirOrigen(event: H3Event) {
-  const permitido = process.env.APP_ORIGIN || 'https://web1.ambidiestro.dev'
+  const permitido = process.env.APP_ORIGIN || 'https://web2.ambidiestro.dev'
   if (getHeader(event, 'origin') !== permitido || getHeader(event, 'sec-fetch-site') === 'cross-site') {
     throw createError({ statusCode: 403, message: 'Origen no permitido' })
   }

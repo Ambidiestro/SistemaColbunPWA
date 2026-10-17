@@ -3,7 +3,7 @@ import { obtenerPrisma } from '../../utils/prisma'
 
 export default defineEventHandler(async (event) => {
   const origen = getHeader(event, 'origin')
-  const permitido = process.env.APP_ORIGIN || 'https://web1.ambidiestro.dev'
+  const permitido = process.env.APP_ORIGIN || 'https://web2.ambidiestro.dev'
   if (origen && origen !== permitido) throw createError({ statusCode: 403, message: 'Origen no permitido' })
   if (!getHeader(event, 'content-type')?.startsWith('application/json')) throw createError({ statusCode: 415 })
   const chunks: Buffer[] = []
