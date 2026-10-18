@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { estaciones } from '~/data/estaciones'
+import { desafios } from '~~/shared/desafios'
 
-const { estacionesVisitadas, respuestasTrivias, error, reiniciarPasaporte, cargar } = usePasaporte()
+const { estaciones, cargar: cargarCatalogo } = useCatalogo()
+onMounted(cargarCatalogo)
+
+const { estacionesVisitadas, respuestasTrivias, insignias, error, reiniciarPasaporte, cargar } = usePasaporte()
 const eventos = new AbortController()
 onMounted(() => document.addEventListener('visibilitychange', () => {
   if (!document.hidden) void cargar()
@@ -16,6 +19,7 @@ useSeoMeta({ title: 'Mi pasaporte | Angostura AR' })
       Mi pasaporte
     </h1>
     <p>{{ estacionesVisitadas.length }} de 4 estaciones visitadas. Tu progreso se guarda en este dispositivo.</p>
+    <p>{{ Object.keys(insignias).length }} de 4 insignias obtenidas al resolver los desafíos.</p>
     <UAlert
       v-if="error"
       color="warning"
@@ -30,8 +34,14 @@ useSeoMeta({ title: 'Mi pasaporte | Angostura AR' })
         <p class="font-semibold">
           {{ estacion.nombre }} · {{ estacionesVisitadas.includes(estacion.id) ? 'Visitada' : 'Pendiente' }}
         </p>
-        <p v-if="respuestasTrivias[estacion.id]">
-          Trivia respondida
+        <p
+          v-if="insignias[estacion.id]"
+          class="mt-2 font-semibold text-primary"
+        >
+          Insignia: {{ desafios[estacion.id]?.insignia || 'Desafío completado' }}
+        </p>
+        <p v-else-if="respuestasTrivias[estacion.id]">
+          Trivia respondida · insignia pendiente
         </p>
       </li>
     </ul>

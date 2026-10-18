@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { estaciones } from '~/data/estaciones'
+import { obtenerCatalogoPublicado } from '~~/lib/offline/catalogo'
+import type { Estacion } from '~~/shared/catalogo'
 
 useSeoMeta({ title: 'Preparar recorrido | Angostura AR' })
-const { archivos, progreso, ocupado, listo, error, fase, espacio, persistente, verificar, preparar } = useRecorridoOffline(estaciones)
-const filas = computed(() => estaciones.map((estacion) => {
+const { estaciones, cargar, activar, error: errorCatalogo } = useCatalogo()
+const candidato = ref<Estacion[]>()
+const consultando = ref(false)
+const aviso = ref('')
+const seleccionado = computed(() => candidato.value ?? estaciones.value)
+const { archivos, progreso, ocupado, listo, error, fase, espacio, persistente, verificar, preparar } = useRecorridoOffline(seleccionado)
+const trabajando = computed(() => consultando.value || ocupado.value)
+const filas = computed(() => seleccionado.value.map((estacion) => {
   const recursos = archivos.value.filter(a => a.estacionId === estacion.id)
   const guardada = recursos.length === 2 && recursos.every(a => ['guardado', 'existente'].includes(a.estado))
   return {
@@ -15,7 +22,29 @@ const filas = computed(() => estaciones.map((estacion) => {
   }
 }))
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
-onMounted(verificar)
+async function revisar() {
+  if (trabajando.value) return
+  candidato.value = undefined
+  await cargar()
+  await verificar()
+}
+async function actualizar() {
+  if (trabajando.value) return
+  consultando.value = true
+  aviso.value = ''
+  try {
+    candidato.value = await obtenerCatalogoPublicado()
+    if (await preparar()) {
+      await activar(candidato.value)
+      candidato.value = undefined
+    }
+  } catch (causa) {
+    aviso.value = causa instanceof Error ? causa.message : 'No se pudo actualizar el recorrido.'
+    candidato.value = undefined
+    await verificar()
+  } finally { consultando.value = false }
+}
+onMounted(revisar)
 </script>
 
 <template>
@@ -25,15 +54,18 @@ onMounted(verificar)
         Prepara tu recorrido
       </h1>
       <p>Descarga las cuatro estaciones con conexión antes de visitar el parque.</p>
+      <p class="text-sm text-muted">
+        Preparar consulta las versiones publicadas. El recorrido anterior se conserva hasta completar la actualización.
+      </p>
     </div>
     <UAlert
-      v-if="error"
+      v-if="error || aviso || errorCatalogo"
       color="warning"
       title="Recorrido pendiente"
-      :description="error"
+      :description="error || aviso || errorCatalogo"
     />
     <UAlert
-      v-if="listo"
+      v-if="listo && !trabajando"
       color="success"
       title="Todo listo"
       description="Aplicación, motor AR y las cuatro estaciones comprobados en este dispositivo."
@@ -50,6 +82,7 @@ onMounted(verificar)
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="font-semibold">
             {{ estacion.nombre }}
+            <span class="text-sm font-normal">· v{{ estacion.versionContenido }}</span>
           </h2>
           <UBadge
             :color="estacion.estado === 'Guardado offline' ? 'success' : 'neutral'"
@@ -94,9 +127,9 @@ onMounted(verificar)
     <div class="flex flex-wrap gap-3">
       <UButton
         class="min-h-11"
-        :loading="ocupado"
-        :disabled="ocupado"
-        @click="preparar"
+        :loading="trabajando"
+        :disabled="trabajando"
+        @click="actualizar"
       >
         Preparar todo el recorrido
       </UButton>
@@ -104,15 +137,15 @@ onMounted(verificar)
         class="min-h-11"
         color="neutral"
         variant="outline"
-        :disabled="ocupado"
-        @click="verificar"
+        :disabled="trabajando"
+        @click="revisar"
       >
         Comprobar descargas
       </UButton>
       <UButton
         class="min-h-11"
         to="/estacion/1"
-        :disabled="!listo || ocupado"
+        :disabled="!listo || trabajando || !!candidato"
       >
         Comenzar recorrido
       </UButton>

@@ -4,7 +4,7 @@ import { archivosMotorAr, prepararMotorAr, verificarMotorAr } from '~~/lib/ar/mo
 import { comprobarEspacio } from '~~/lib/offline/almacenamiento'
 import { verificarAplicacionOffline } from '~~/lib/offline/aplicacion'
 
-export function useRecorridoOffline(catalogo: readonly EstacionDescargable[]) {
+export function useRecorridoOffline(fuente: MaybeRefOrGetter<readonly EstacionDescargable[]>) {
   const paquetes = usePaquetesOffline()
   const ocupado = ref(false)
   const listo = ref(false)
@@ -13,7 +13,7 @@ export function useRecorridoOffline(catalogo: readonly EstacionDescargable[]) {
   const espacio = ref<Awaited<ReturnType<typeof comprobarEspacio>>>()
   const persistente = ref<boolean | null>(null)
 
-  async function comprobar() {
+  async function comprobar(catalogo: readonly EstacionDescargable[]) {
     await verificarAplicacionOffline()
     const archivos = await paquetes.verificar(catalogo)
     const motor = await verificarMotorAr()
@@ -25,7 +25,8 @@ export function useRecorridoOffline(catalogo: readonly EstacionDescargable[]) {
   }
 
   async function ejecutar(descargar: boolean) {
-    if (ocupado.value) return
+    if (ocupado.value) return false
+    const catalogo = [...toValue(fuente)]
     ocupado.value = true
     listo.value = false
     error.value = ''
@@ -45,10 +46,12 @@ export function useRecorridoOffline(catalogo: readonly EstacionDescargable[]) {
         if (!await paquetes.descargar(catalogo)) throw new Error(paquetes.error.value || 'La descarga quedó incompleta. Puedes reintentar.')
       }
       fase.value = 'Verificando todos los archivos guardados…'
-      await comprobar()
+      await comprobar(catalogo)
+      return true
     } catch (causa) {
       error.value = causa instanceof Error ? causa.message : 'No se pudo preparar el recorrido.'
       fase.value = 'Recorrido pendiente'
+      return false
     } finally {
       ocupado.value = false
     }

@@ -1,6 +1,6 @@
 # Angostura AR — estado y siguiente paso
 
-Actualizado: 17-10-2026. Documento para compartir con la otra IA; describe el código existente, no una certificación de producción.
+Actualizado: 18-10-2026. Documento para compartir con la otra IA; describe el código existente, no una certificación de producción.
 
 ## Implementado
 
@@ -10,14 +10,15 @@ Actualizado: 17-10-2026. Documento para compartir con la otra IA; describe el c�
 | PWA / Workbox | Manifest público, iconos 192/512/maskable/Apple, instalación/actualización, navegación offline, caché R2 y Range. Falta validar instalación móvil tras redesplegar. |
 | Prisma 7 / MySQL | Cliente Nitro y API. Las capturas del usuario muestran seis eventos y dos respuestas recibidas en MySQL; el agente no accedió directamente a esa BD. |
 | Docker / Coolify | Dockerfile revisado, lockfile congelado, controles de pnpm en YAML, `.dockerignore` y ejecución sin privilegios. Pendiente construir esta revisión en Coolify. |
-| Pasaporte | `/pasaporte`, UUID exclusivamente local, visitas y respuestas en IndexedDB. Detectar un target registra la visita sin duplicarla. |
+| Pasaporte | UUID local, visitas, respuestas e insignias en IndexedDB. Escanear registra visita; acertar trivia obtiene insignia. Conserva progreso de versiones anteriores. |
 | Telemetría | Cola IndexedDB, escritura atómica con progreso, lotes de 50, reintentos y confirmación antes de borrar. API validada e inserción idempotente por `eventId`. |
 | Administrador | Login/logout con scrypt, cookie sellada HttpOnly/Secure/SameSite, expiración y revocación. Middleware Nitro protege `/api/admin/**`. Una cuenta/instancia; configurar secretos. |
 | Demografía | `/datos` opcional, borrador separado, `/privacidad` y endpoint validado. Capturas confirman recepción de opciones y fecha sin hora. |
-| Dashboard | `/admin/dashboard`, resúmenes de respuestas, visitas y filas paginadas; API protegida y sin caché. Validar las nuevas consultas en el despliegue. |
+| Dashboard | `/admin/dashboard`, resúmenes, visitas y filas paginadas; el usuario reporta métricas desde MySQL tras desplegar. |
 | Estaciones MySQL | Seed al iniciar solo si la tabla está vacía; conserva cualquier catálogo existente. Misma fuente inicial que la PWA offline. |
 | Descarga de estaciones | `/descargas`: estima cuota/tamaños sin duplicar el pez, descarga motores y recursos, solicita persistencia y verifica cachés antes de habilitar el inicio. |
-| Catálogo | `app/data/estaciones.ts`, incluido en el bundle offline. Cuatro estaciones, un GLB compartido y cuatro `.mind`. |
+| Catálogo / CMS | Editor administrativo de nombre, versión y URLs con control de concurrencia. Catálogo público MySQL; actualización local completa desde Descargas, conservando la anterior ante fallos. |
+| Trivias | Cuatro preguntas provisionales autorizadas, validación local, reintentos e insignias. Al abrir el desafío se desmonta la cámara. |
 | Visor AR | `/estacion/[id]` valida archivos, motor y precache antes de montar `ArViewer.client.vue`; muestra recuperación si falta contenido. |
 | Ciclo de vida | Apaga tracks también ante permisos tardíos; pausa al ocultar la página; elimina escena, geometrías, texturas y renderer WebGL. Falta medir memoria/batería en teléfono. |
 | Motor offline | `lib/ar/motor.ts`: conectado a descargas; guarda ambos motores en `angostura-ar-runtime-v1`; SW los sirve localmente. |
@@ -35,13 +36,13 @@ Actualizado: 17-10-2026. Documento para compartir con la otra IA; describe el c�
 
 ## Orden de trabajo pendiente
 
-1. **Recorrido:** el usuario confirmó descarga y funcionamiento en modo avión en su teléfono. Completar matriz de cuatro targets, arranque tras cerrar y distintos teléfonos. Instrucciones en `docs/PRUEBAS_COOLIFY.md`.
+1. **Recorrido:** el usuario confirmó pruebas tras reiniciar el celular y en modo avión. Registrar navegador/modelo y completar matriz de distintos teléfonos; repetir para esta integración CMS/trivias. Instrucciones en `docs/PRUEBAS_COOLIFY.md`.
 2. **Instalación PWA:** redesplegar manifiesto/iconos y verificar instalación Android/iOS. El despliegue anterior devolvía 404 para estos recursos; HTTPS sí respondió. Evitar actualizaciones durante una experiencia AR.
 3. **MySQL:** recepción demostrada por el usuario. Validar seed, consultas nuevas y reenvío idempotente bajo fallos. Incorporar límites de frecuencia en proxy/API antes de exposición masiva; la API ya limita tamaño, tipo y forma de los datos.
-4. **Trivias:** completar preguntas, opciones A–D y pantalla de respuesta. La persistencia está preparada; no hay todavía contenido de trivia ni puntuación. El visitante no necesita una sesión autenticada de administrador.
+4. **Trivias:** interfaz, respuestas e insignias implementadas con preguntas provisionales. Reemplazar por contenido educativo aprobado y validar escaneo → respuesta → insignia offline en teléfono. No se bloquean estaciones por orden ni por respuesta incorrecta.
 5. **Métricas:** dashboard con agregación de lectura implementado. Faltan agregados persistentes/retención de `ColaTelemetria` y política de grupos pequeños. Los eventos cuentan acciones, no visitantes únicos; sincronización con aplicación abierta/visible.
 6. **Demografía y privacidad:** formulario y endpoint implementados. Pendientes agregación y supresión de grupos pequeños, justificación de conservación sin plazo y revisión institucional/base jurídica, incluidos menores e infraestructura. No declarar anonimización irreversible solo por eliminar UUID.
-7. **Administración:** autenticación, protección Nitro y dashboard implementados. Validar este despliegue; después CMS/versionado y, si se requiere, múltiples cuentas/roles.
+7. **Administración:** autenticación, dashboard y CMS básico/versionado implementados. Validar PATCH/publicación en MySQL real. Pendientes edición de preguntas/textos, disponibilidad, carga R2 y, si se requiere, múltiples cuentas/roles.
 8. **Validación final:** detección y escala de modelos en terreno, ≥30 FPS, reconocimiento <2 s, batería/memoria, contraste al sol, controles ≥44 px, prueba de sincronización/carga del informe y auditoría de red sin imágenes de cámara. Cero defectos críticos antes de entregar.
 
 ## Información necesaria para el siguiente paso
@@ -65,7 +66,7 @@ Eventos disponibles: `salir`, `detectado(id)`, `perdido(id)` y `error(mensaje)`.
 
 ## Verificación realizada
 
-- 39 pruebas automatizadas: descargas/AR, persistencia, transacciones, duplicados, lotes, instalación, seguridad y 5 nuevas de métricas/seed con adaptador simulado.
+- 45 pruebas automatizadas: descargas/AR, persistencia, transacciones, duplicados, lotes, instalación, seguridad, métricas/seed, CMS, catálogo e insignias. Servicios de BD probados con cliente simulado.
 - ESLint sin errores. Comprobación TypeScript/Vue sin errores de tipos, con aviso pendiente de resolución del plugin `vue-router/volar/sfc-route-blocks`.
 - Build Nuxt correcto con autenticación, formulario, dashboard y seed integrados. Motores pesados separados del precache. La descarga AR completa se mide aparte.
 - Prueba HTTP aislada de cookies, 401, origen cruzado, revocación, límites, contrato demográfico y paginación inválida; formulario/borrador/redirección revisados en navegador. El usuario aportó evidencia de escritura MySQL; esta verificación local no se conectó a su BD.
@@ -79,3 +80,5 @@ Referencia de versiones: [instalación oficial MindAR](https://hiukim.github.io/
 Revisión del tablero, EDT, Figma y configuración de esta entrega: [KANBAN_EDT_Y_SEGURIDAD.md](./KANBAN_EDT_Y_SEGURIDAD.md).
 
 Entrega posterior y evidencia de las capturas: [DASHBOARD_Y_PRUEBAS_MYSQL.md](./DASHBOARD_Y_PRUEBAS_MYSQL.md).
+
+Entrega 18-10-2026: [CMS, catálogo offline y desafíos](./CMS_Y_DESAFIOS.md).

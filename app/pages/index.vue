@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { estaciones } from '~/data/estaciones'
+const { estaciones, cargar } = useCatalogo()
+onMounted(cargar)
 
 useSeoMeta({ title: 'Angostura AR | Explora el recorrido' })
 </script>

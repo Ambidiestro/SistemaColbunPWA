@@ -4,9 +4,12 @@ export interface EventoPendiente extends EventoCliente { procesado: false, fecha
 export interface Pasaporte {
   uuid: string | null
   estacionesVisitadas: number[]
-  respuestasTrivias: Record<string, { opcionId: string }>
+  respuestasTrivias: Record<string, { opcionId: string, desafioId?: string, correcta?: boolean }>
+  insignias: Record<string, { desafioId: string }>
 }
-export const pasaporteVacio = (): Pasaporte => ({ uuid: null, estacionesVisitadas: [], respuestasTrivias: {} })
+export const pasaporteVacio = (): Pasaporte => ({ uuid: null, estacionesVisitadas: [], respuestasTrivias: {}, insignias: {} })
+// Los pasaportes anteriores conservan visitas y respuestas; no se inventan insignias.
+const actualizarFormato = (p?: Pasaporte): Pasaporte => ({ ...pasaporteVacio(), ...p, insignias: p?.insignias ?? {} })
 let conexion: Promise<IDBDatabase> | undefined
 
 export function abrirDb() {
@@ -38,7 +41,7 @@ export async function leerPasaporte(): Promise<Pasaporte> {
   const db = await abrirDb()
   return new Promise((resolve, reject) => {
     const request = db.transaction('pasaporte').objectStore('pasaporte').get('actual')
-    request.onsuccess = () => resolve(request.result ?? pasaporteVacio())
+    request.onsuccess = () => resolve(actualizarFormato(request.result))
     request.onerror = () => reject(request.error)
   })
 }
@@ -54,7 +57,7 @@ export async function modificarPasaporte(cambio: (actual: Pasaporte) => { pasapo
     const request = tx.objectStore('pasaporte').get('actual')
     request.onsuccess = () => {
       try {
-        const cambioAplicado = cambio(request.result ?? pasaporteVacio())
+        const cambioAplicado = cambio(actualizarFormato(request.result))
         resultado = cambioAplicado.pasaporte
         tx.objectStore('pasaporte').put(resultado, 'actual')
         for (const datos of cambioAplicado.eventos) {

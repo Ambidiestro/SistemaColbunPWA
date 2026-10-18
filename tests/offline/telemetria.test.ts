@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import { beforeEach, afterEach, mock, test } from 'node:test'
 import { abrirDb, leerPasaporte, modificarPasaporte, pendientes, pasaporteVacio } from '../../lib/offline/db.ts'
-import { guardarProgresoLocal, reiniciarPasaporteLocal } from '../../lib/offline/pasaporte.ts'
+import { guardarProgresoLocal, reiniciarPasaporteLocal, responderDesafioLocal } from '../../lib/offline/pasaporte.ts'
+import { desafios } from '../../shared/desafios.ts'
 import { intentarSincronizar } from '../../lib/offline/sync.ts'
 import { validarLote } from '../../shared/telemetria.ts'
 
@@ -105,4 +106,38 @@ test('contrato del servidor excluye UUID, demografía, texto libre y estaciones 
     { tipo: 'trivia_respondida', estacionId: 1, opcionId: 'Nombre personal' }
   ]) assert.throws(() => validarLote({ eventos: [{ ...evento, datos }] }))
   assert.throws(() => validarLote({ eventos: [evento, evento] }))
+})
+
+test('trivia exige visita, valida la opción, permite reintento y otorga una sola insignia', async () => {
+  await assert.rejects(responderDesafioLocal(1, 'B'), /Escanea/)
+  await guardarProgresoLocal(1)
+  assert.throws(() => responderDesafioLocal(1, 'D'), /disponible/)
+  const incorrecta = await responderDesafioLocal(1, 'A')
+  assert.deepEqual(incorrecta.insignias, {})
+  assert.equal(incorrecta.respuestasTrivias[1]?.correcta, false)
+  await responderDesafioLocal(1, 'A')
+  const correcta = await responderDesafioLocal(1, 'B')
+  assert.equal(correcta.insignias[1]?.desafioId, desafios[1]!.id)
+  await responderDesafioLocal(1, 'A')
+  assert.equal((await leerPasaporte()).respuestasTrivias[1]?.opcionId, 'B')
+  assert.equal((await pendientes()).length, 3)
+  await reiniciarPasaporteLocal()
+  assert.deepEqual((await leerPasaporte()).insignias, {})
+  assert.equal((await pendientes()).length, 3)
+})
+
+test('una cola fallida revierte también la insignia; el pasaporte antiguo conserva visitas', async () => {
+  const db = await abrirDb()
+  await new Promise<void>((resolve) => {
+    const tx = db.transaction('pasaporte', 'readwrite')
+    tx.objectStore('pasaporte').put({ uuid: crypto.randomUUID(), estacionesVisitadas: [1], respuestasTrivias: { 1: { opcionId: 'B' } } }, 'actual')
+    tx.oncomplete = () => resolve()
+  })
+  assert.deepEqual((await leerPasaporte()).insignias, {})
+  assert.deepEqual((await leerPasaporte()).estacionesVisitadas, [1])
+  mock.method(crypto, 'randomUUID', () => '11111111-1111-4111-8111-111111111111')
+  await responderDesafioLocal(1, 'A')
+  await assert.rejects(responderDesafioLocal(1, 'B'))
+  assert.deepEqual((await leerPasaporte()).insignias, {})
+  assert.equal((await leerPasaporte()).respuestasTrivias[1]?.correcta, false)
 })

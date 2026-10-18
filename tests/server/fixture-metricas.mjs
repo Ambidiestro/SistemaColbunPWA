@@ -30,7 +30,14 @@ export function crearDbDePrueba(total = 23) {
     },
     estacion: {
       async count() { return catalogo.length },
-      async findMany() { return catalogo.map(e => ({ id: e.id, nombre: e.nombre })) },
+      async findMany() { return catalogo.map(e => ({ ...e })) },
+      async findUnique({ where }) { return catalogo.find(e => e.id === where.id) ?? null },
+      async updateMany({ where, data }) {
+        const fila = catalogo.find(e => e.id === where.id && e.versionContenido === where.versionContenido)
+        if (!fila) return { count: 0 }
+        Object.assign(fila, data)
+        return { count: 1 }
+      },
       async createMany({ data, skipDuplicates }) {
         let count = 0
         for (const fila of data) {

@@ -60,6 +60,13 @@ async function salir() {
       </div>
       <div class="flex gap-3">
         <UButton
+          to="/admin/estaciones/1"
+          class="min-h-11"
+          :disabled="saliendo"
+        >
+          Gestionar estaciones
+        </UButton>
+        <UButton
           class="min-h-11"
           color="neutral"
           variant="outline"
