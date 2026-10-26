@@ -10,6 +10,24 @@ const emit = defineEmits<{
   perdido: [idEstacion: number]
   error: [mensaje: string]
 }>()
+// Identifica el GLB para el que existen estos controles educativos.
+const URL_PEZ_ESTACION_3 = 'https://assets.ambidiestro.dev/ar/pez_secuencia_educativa.glb'
+const ANIMACION_PEZ = 'Secuencia_educativa_30s'
+
+const ETAPAS_PEZ = [
+  { nombre: 'Pez solo', segundo: 15 },
+  { nombre: 'Rostro', segundo: 45 },
+  { nombre: 'Ojos', segundo: 75 },
+  { nombre: 'Branquias', segundo: 105 },
+  { nombre: 'Aletas', segundo: 135 },
+  { nombre: 'Sistema digestivo', segundo: 165 },
+  { nombre: 'Sistema óseo', segundo: 195 },
+  { nombre: 'Pez solo', segundo: 225 }
+] as const
+// Distancia usada por el prototipo para mostrar el pez frente a la cámara.
+const DISTANCIA_PEZ = 250
+const ZOOM_MIN_PEZ = 0.6
+const ZOOM_MAX_PEZ = 2.5
 
 type Disposable = { dispose: () => void }
 type Material = Disposable & Record<string, unknown>
@@ -19,16 +37,67 @@ type Nodo = {
   material?: Material | Material[]
   skeleton?: Disposable
 }
+type ClipPez = { name: string }
+
+type MezcladorPez = {
+  clipAction: (clip: ClipPez) => { play: () => void }
+  setTime: (segundos: number) => void
+  stopAllAction: () => void
+}
+
+type MatrizPez = {
+  clone: () => MatrizPez
+  invert: () => MatrizPez
+  multiplyMatrices: (a: MatrizPez, b: MatrizPez) => MatrizPez
+  determinant: () => number
+}
+
+type VectorPez = { x: number, y: number, z: number }
+
+type CajaPez = {
+  copy: (caja: CajaPez) => CajaPez
+  applyMatrix4: (matriz: MatrizPez) => CajaPez
+  union: (caja: CajaPez) => CajaPez
+  isEmpty: () => boolean
+  getSize: (vector: VectorPez) => VectorPez
+  getCenter: (vector: VectorPez) => VectorPez
+}
+
+type ModeloPez = Nodo & {
+  animations?: ClipPez[]
+  matrixWorld: MatrizPez
+  updateWorldMatrix: (padres: boolean, hijos: boolean) => void
+}
+
+type MallaPez = Nodo & {
+  isMesh?: boolean
+  matrixWorld: MatrizPez
+  geometry?: Disposable & {
+    boundingBox?: CajaPez | null
+    computeBoundingBox: () => void
+  }
+}
+
+type EntidadPez = HTMLElement & {
+  object3D: {
+    rotation: { order: string, x: number, y: number }
+    position: { x: number, y: number }
+    scale: { setScalar: (valor: number) => void }
+  }
+}
+
 type Camara = {
   fov: number
   aspect: number
   near: number
   far: number
+  projectionMatrix: { elements: number[] }
   updateProjectionMatrix: () => void
 }
 type Escena = HTMLElement & {
   pause: () => void
   resize: () => void
+  canvas?: HTMLCanvasElement
   object3D: Nodo
   camera: Camara
   renderer?: Disposable & {
@@ -62,12 +131,19 @@ type Sesion = {
   video?: HTMLVideoElement
   controller?: Controlador
   resize?: ResizeObserver
+  mixerPez?: MezcladorPez
+  flotantePez?: EntidadPez
+  giroPez?: EntidadPez
+  ajustarPez?: () => void
   modelUrl?: string
 }
 
 const superficie = ref<HTMLDivElement>()
 const estado = ref<'listo' | 'cargando' | 'buscando' | 'detectado' | 'pausado' | 'error'>('listo')
 const mensaje = ref('')
+// Etapa seleccionada y disponibilidad de controles para el GLB cargado.
+const etapaPez = ref(0)
+const tieneEtapasPez = ref(false)
 const cargando = computed(() => estado.value === 'cargando')
 const activo = computed(() => ['buscando', 'detectado'].includes(estado.value))
 const estadoTexto = computed(() => ({
@@ -127,8 +203,15 @@ function liberarModelo(root: Nodo) {
 function detener() {
   const actual = sesion
   sesion = undefined
+
+  etapaPez.value = 0
+  tieneEtapasPez.value = false
+
   if (!actual) return
   actual.abort.abort()
+
+  actual.mixerPez?.stopAllAction()
+
   actual.resize?.disconnect()
   if (actual.controller) {
     const controller = actual.controller
@@ -186,6 +269,9 @@ async function iniciar() {
     if (!Number.isInteger(id) || id < 1 || id > 4) throw new Error('Estación inválida.')
     const glbUrl = validarUrlAr(props.urlGlb, 'glb')
     const mindUrl = validarUrlAr(props.urlMind, 'mind')
+
+    const esPezEstacion3 = id === 3 && glbUrl === URL_PEZ_ESTACION_3
+
     await cargarMotorAr()
     signal.throwIfAborted()
     const model = await leerRecursoAr(glbUrl, signal)
@@ -210,23 +296,99 @@ async function iniciar() {
     const anchor = document.createElement('a-entity') as Ancla
     // Cada estación tiene su propio .mind: su primer target siempre es el índice 0.
     anchor.setAttribute('mindar-image-target', 'targetIndex: 0')
+
     const entity = document.createElement('a-entity')
-    anchor.append(entity)
+    if (esPezEstacion3) {
+      // El target reconoce la imagen; el pez se dibuja delante de la cámara.
+      const flotante = document.createElement('a-entity') as EntidadPez
+      flotante.setAttribute('visible', 'false')
+      flotante.setAttribute('position', `0 25 ${-DISTANCIA_PEZ}`)
+
+      const giro = document.createElement('a-entity') as EntidadPez
+      giro.append(entity)
+      flotante.append(giro)
+      camera.append(flotante)
+
+      actual.flotantePez = flotante
+      actual.giroPez = giro
+    } else {
+      // Las demás estaciones conservan el modelo unido a su target.
+      anchor.append(entity)
+    }
     scene.append(camera, anchor)
+
     const loaded = esperar(scene, 'loaded', signal)
     superficie.value!.append(scene)
     await loaded
     scene.removeAttribute('inspector')
     scene.renderer?.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     const modelLoaded = esperar(entity, 'model-loaded', signal, 'model-error')
-    // GLTFLoader no cancela la decodificación cuando se abandona la estación.
+
+    // GLTFLoader puede terminar de cargar aunque ya se haya cerrado la estación.
+    let modeloCargado: ModeloPez | undefined
     entity.addEventListener('model-loaded', (event) => {
-      if (signal.aborted) liberarModelo((event as CustomEvent<{ model: Nodo }>).detail.model)
+      const objeto = (event as CustomEvent<{ model: ModeloPez }>).detail.model
+      if (signal.aborted) liberarModelo(objeto)
+      else if (id === 3 && glbUrl === URL_PEZ_ESTACION_3) modeloCargado = objeto
     }, { once: true })
+
     actual.modelUrl = URL.createObjectURL(new Blob([model], { type: 'model/gltf-binary' }))
     entity.setAttribute('gltf-model', actual.modelUrl)
     await modelLoaded
     signal.throwIfAborted()
+
+    if (modeloCargado) {
+      const clip = modeloCargado.animations?.find(
+        animacion => animacion.name === ANIMACION_PEZ
+      )
+
+      if (clip) {
+        const { AnimationMixer } = (window as unknown as {
+          AFRAME: { THREE: { AnimationMixer: new (model: ModeloPez) => MezcladorPez } }
+        }).AFRAME.THREE
+
+        const mixer = new AnimationMixer(modeloCargado)
+        mixer.clipAction(clip).play()
+
+        // Guarda el tamaño visible del pez en cada etapa.
+        const modelo = modeloCargado
+        const cajasPez = ETAPAS_PEZ.map((etapa) => {
+          mixer.setTime(etapa.segundo)
+          return medirEtapaPez(modelo)
+        })
+        mixer.setTime(ETAPAS_PEZ[0].segundo)
+
+        // Calcula una escala que cabe en la pantalla actual.
+        actual.ajustarPez = () => {
+          const caja = cajasPez[etapaPez.value]
+          if (!caja || caja.isEmpty()) return
+
+          const { Vector3 } = (window as unknown as {
+            AFRAME: { THREE: { Vector3: new () => VectorPez } }
+          }).AFRAME.THREE
+
+          const tamaño = caja.getSize(new Vector3())
+          const centro = caja.getCenter(new Vector3())
+          const proyeccion = scene.camera.projectionMatrix.elements
+
+          const ancho = (2 * DISTANCIA_PEZ / proyeccion[0]!) * 0.82
+          const alto = (2 * DISTANCIA_PEZ / proyeccion[5]!) * 0.52
+          const escala = Math.min(ancho / tamaño.x, alto / tamaño.y)
+
+          if (!Number.isFinite(escala) || escala <= 0) return
+
+          entity.setAttribute('scale', `${escala} ${escala} ${escala}`)
+          entity.setAttribute(
+            'position',
+            `${-centro.x * escala} ${-centro.y * escala} ${-centro.z * escala}`
+          )
+        }
+
+        actual.mixerPez = mixer
+        etapaPez.value = 0
+        tieneEtapasPez.value = true
+      }
+    }
 
     const video = document.createElement('video')
     actual.video = video
@@ -268,18 +430,33 @@ async function iniciar() {
         near: p[14]! / (p[10]! - 1), far: p[14]! / (p[10]! + 1)
       })
       scene.camera.updateProjectionMatrix()
+      actual.ajustarPez?.()
     }
     actual.resize = new ResizeObserver(resize)
     actual.resize.observe(superficie.value!)
     resize()
+    if (esPezEstacion3) activarGestosPez(scene, actual)
+    let pezDetectado = false
+
     anchor.addEventListener('targetFound', () => {
+      if (esPezEstacion3) {
+        if (pezDetectado) return
+        pezDetectado = true
+        actual.flotantePez?.setAttribute('visible', 'true')
+      }
+
       estado.value = 'detectado'
       emit('detectado', id)
     }, { signal })
+
     anchor.addEventListener('targetLost', () => {
+      // En la estación 3, el target solo activa el pez: después queda en pantalla.
+      if (esPezEstacion3) return
+
       estado.value = 'buscando'
       emit('perdido', id)
     }, { signal })
+
     controller.dummyRun(video)
     estado.value = 'buscando'
     controller.processVideo(video)
@@ -292,6 +469,140 @@ async function iniciar() {
       : error instanceof Error ? error.message : 'No se pudo iniciar la experiencia AR.'
     emit('error', mensaje.value)
   }
+}
+// Mide únicamente las partes visibles del pez en la etapa actual.
+function medirEtapaPez(modelo: ModeloPez): CajaPez {
+  const { Box3, Matrix4 } = (window as unknown as {
+    AFRAME: { THREE: {
+      Box3: new () => CajaPez
+      Matrix4: new () => MatrizPez
+    } }
+  }).AFRAME.THREE
+
+  const total = new Box3()
+  const temporal = new Box3()
+  const matriz = new Matrix4()
+
+  modelo.updateWorldMatrix(true, true)
+  const inversa = modelo.matrixWorld.clone().invert()
+
+  modelo.traverse((nodo) => {
+    const malla = nodo as MallaPez
+    if (!malla.isMesh || !malla.geometry) return
+
+    matriz.multiplyMatrices(inversa, malla.matrixWorld)
+    if (Math.abs(matriz.determinant()) < 1e-10) return
+
+    if (!malla.geometry.boundingBox) malla.geometry.computeBoundingBox()
+    const caja = malla.geometry.boundingBox
+    if (!caja) return
+
+    temporal.copy(caja).applyMatrix4(matriz)
+    total.union(temporal)
+  })
+
+  return total
+}
+// Un dedo gira el pez; dos dedos ajustan el zoom sin perder el punto tocado.
+function activarGestosPez(scene: Escena, actual: Sesion) {
+  const canvas = scene.canvas
+  const flotante = actual.flotantePez
+  const giro = actual.giroPez
+  if (!canvas || !flotante || !giro) return
+
+  canvas.style.touchAction = 'none'
+  giro.object3D.rotation.order = 'YXZ'
+
+  type Punto = { x: number, y: number }
+  const punteros = new Map<number, Punto>()
+  let zoom = 1
+
+  const distancia = () => {
+    const [a, b] = [...punteros.values()]
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+  }
+  const centro = (): Punto | null => {
+    const [a, b] = [...punteros.values()]
+    return a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : null
+  }
+  const puntoEnPlano = (punto: Punto): Punto | null => {
+    const rect = canvas.getBoundingClientRect()
+    const elementos = scene.camera.projectionMatrix.elements
+    if (!rect.width || !rect.height || !elementos[0] || !elementos[5]) return null
+
+    const x = (punto.x - rect.left) / rect.width * 2 - 1
+    const y = 1 - (punto.y - rect.top) / rect.height * 2
+    return {
+      x: (x + (elementos[8] ?? 0)) * DISTANCIA_PEZ / elementos[0],
+      y: (y + (elementos[9] ?? 0)) * DISTANCIA_PEZ / elementos[5]
+    }
+  }
+  const acercar = (valor: number, centroAnterior: Punto, centroNuevo: Punto) => {
+    const nuevoZoom = Math.min(ZOOM_MAX_PEZ, Math.max(ZOOM_MIN_PEZ, valor))
+    const factor = nuevoZoom / zoom
+    const antes = puntoEnPlano(centroAnterior)
+    const despues = puntoEnPlano(centroNuevo)
+    if (antes && despues) {
+      const posicion = flotante.object3D.position
+      posicion.x = despues.x + (posicion.x - antes.x) * factor
+      posicion.y = despues.y + (posicion.y - antes.y) * factor
+    }
+    zoom = nuevoZoom
+    flotante.object3D.scale.setScalar(zoom)
+  }
+
+  const { signal } = actual.abort
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (estado.value !== 'detectado' || !actual.mixerPez || punteros.size >= 2) return
+    punteros.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    canvas.setPointerCapture(event.pointerId)
+  }, { signal })
+  canvas.addEventListener('pointermove', (event) => {
+    const anterior = punteros.get(event.pointerId)
+    if (!anterior) return
+
+    const distanciaAnterior = distancia()
+    const centroAnterior = centro()
+    if (punteros.size === 1) {
+      const rotacion = giro.object3D.rotation
+      rotacion.y += (event.clientX - anterior.x) * 0.008
+      const limite = 75 * Math.PI / 180
+      rotacion.x = Math.max(-limite, Math.min(limite, rotacion.x + (event.clientY - anterior.y) * 0.008))
+    }
+    anterior.x = event.clientX
+    anterior.y = event.clientY
+    const centroNuevo = centro()
+    if (punteros.size === 2 && distanciaAnterior > 0 && centroAnterior && centroNuevo) {
+      acercar(zoom * distancia() / distanciaAnterior, centroAnterior, centroNuevo)
+    }
+  }, { signal })
+  canvas.addEventListener('wheel', (event) => {
+    if (estado.value !== 'detectado' || !actual.mixerPez) return
+    event.preventDefault()
+    const punto = { x: event.clientX, y: event.clientY }
+    acercar(zoom * Math.exp(-event.deltaY * 0.001), punto, punto)
+  }, { signal, passive: false })
+  const soltar = (event: PointerEvent) => {
+    punteros.delete(event.pointerId)
+  }
+  canvas.addEventListener('pointerup', soltar, { signal })
+  canvas.addEventListener('pointercancel', soltar, { signal })
+  canvas.addEventListener('lostpointercapture', soltar, { signal })
+}
+
+// Mueve el pez a la etapa anterior o siguiente de su animación.
+function cambiarEtapaPez(paso: -1 | 1) {
+  const actual = sesion
+  if (estado.value !== 'detectado' || !tieneEtapasPez.value || !actual?.mixerPez) return
+
+  const siguiente = etapaPez.value + paso
+  const etapa = ETAPAS_PEZ[siguiente]
+  if (!etapa) return
+
+  actual.mixerPez.setTime(etapa.segundo)
+  etapaPez.value = siguiente
+  actual.ajustarPez?.()
 }
 
 function salir() {
@@ -344,6 +655,40 @@ onBeforeUnmount(() => {
       >
         La cámara se procesa en este dispositivo; el visor no envía imágenes.
       </p>
+
+      <div
+        v-if="idEstacion === 3 && tieneEtapasPez && estado === 'detectado'"
+        class="pointer-events-auto mt-3"
+      >
+        <p
+          class="mb-2 text-sm"
+          role="status"
+          aria-live="polite"
+        >
+          Etapa {{ etapaPez + 1 }} de {{ ETAPAS_PEZ.length }}:
+          {{ ETAPAS_PEZ[etapaPez]?.nombre }}
+        </p>
+        <div class="flex gap-3">
+          <UButton
+            class="min-h-11 flex-1 justify-center"
+            color="neutral"
+            :disabled="etapaPez === 0"
+            @click="cambiarEtapaPez(-1)"
+          >
+            Anterior
+          </UButton>
+          <UButton
+            class="min-h-11 flex-1 justify-center"
+            :disabled="etapaPez === ETAPAS_PEZ.length - 1"
+            @click="cambiarEtapaPez(1)"
+          >
+            Siguiente
+          </UButton>
+        </div>
+        <p class="mt-2 text-xs text-slate-300">
+          Arrastra para girar. Pellizca para acercar o usa la rueda del mouse.
+        </p>
+      </div>
     </div>
     <div class="absolute inset-x-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-lg gap-3">
       <UButton
