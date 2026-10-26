@@ -6,6 +6,7 @@ import { guardarProgresoLocal, reiniciarPasaporteLocal, responderDesafioLocal } 
 import { desafios } from '../../shared/desafios.ts'
 import { intentarSincronizar } from '../../lib/offline/sync.ts'
 import { validarLote } from '../../shared/telemetria.ts'
+import { obtenerSecuencia, puedeEntrar } from '../../shared/progreso.ts'
 
 let ahora = Date.now()
 beforeEach(async () => {
@@ -31,7 +32,10 @@ test('persiste UUID, visita y trivia; redetectar no duplica eventos', async () =
   assert.deepEqual(guardado.respuestasTrivias, { 1: { opcionId: 'B' } })
   assert.equal((await pendientes()).length, 2)
 })
-test('escrituras simultáneas conservan ambas estaciones', async () => {
+test('escrituras simultáneas en navegación libre conservan ambas estaciones', async () => {
+  await modificarPasaporte(pasaporte => ({
+    pasaporte: { ...pasaporte, insignias: Object.fromEntries([1, 2, 3, 4].map(id => [id, { desafioId: desafios[id]!.id }])) }, eventos: []
+  }))
   await Promise.all([guardarProgresoLocal(1), guardarProgresoLocal(2)])
   assert.deepEqual((await leerPasaporte()).estacionesVisitadas.sort(), [1, 2])
   assert.equal((await pendientes()).length, 2)
@@ -39,6 +43,7 @@ test('escrituras simultáneas conservan ambas estaciones', async () => {
 test('fallo al encolar revierte también el progreso', async () => {
   mock.method(crypto, 'randomUUID', () => '11111111-1111-4111-8111-111111111111')
   await guardarProgresoLocal(1)
+  await modificarPasaporte(pasaporte => ({ pasaporte: { ...pasaporte, insignias: { 1: { desafioId: desafios[1]!.id } } }, eventos: [] }))
   await assert.rejects(guardarProgresoLocal(2))
   assert.deepEqual((await leerPasaporte()).estacionesVisitadas, [1])
   assert.equal((await pendientes()).length, 1)
@@ -47,7 +52,7 @@ test('reiniciar cambia la identidad local en la próxima interacción y conserva
   const anterior = await guardarProgresoLocal(1)
   await reiniciarPasaporteLocal()
   assert.deepEqual(await leerPasaporte(), pasaporteVacio())
-  const nuevo = await guardarProgresoLocal(2)
+  const nuevo = await guardarProgresoLocal(1)
   assert.notEqual(nuevo.uuid, anterior.uuid)
   assert.equal((await pendientes()).length, 2)
 })
@@ -140,4 +145,24 @@ test('una cola fallida revierte también la insignia; el pasaporte antiguo conse
   await assert.rejects(responderDesafioLocal(1, 'B'))
   assert.deepEqual((await leerPasaporte()).insignias, {})
   assert.equal((await leerPasaporte()).respuestasTrivias[1]?.correcta, false)
+})
+
+test('la secuencia exige aciertos persistidos y no genera eventos por saltos bloqueados', async () => {
+  await assert.rejects(guardarProgresoLocal(3), /Continúa en la estación 1/)
+  assert.equal((await pendientes()).length, 0)
+  await guardarProgresoLocal(1)
+  await responderDesafioLocal(1, 'A')
+  await assert.rejects(guardarProgresoLocal(2), /Continúa en la estación 1/)
+  for (const id of [1, 2, 3, 4]) {
+    if (id !== 1) await guardarProgresoLocal(id)
+    await responderDesafioLocal(id, desafios[id]!.correcta)
+    // Releer de IndexedDB, como al reiniciar la aplicación.
+    assert.equal(obtenerSecuencia((await leerPasaporte()).insignias).siguiente, id < 4 ? id + 1 : null)
+  }
+  for (const id of [4, 1, 3, 2]) await guardarProgresoLocal(id)
+  const antes = (await pendientes()).length
+  await reiniciarPasaporteLocal()
+  assert.equal(puedeEntrar(2, (await leerPasaporte()).insignias), false)
+  await assert.rejects(guardarProgresoLocal(4), /Continúa en la estación 1/)
+  assert.equal((await pendientes()).length, antes)
 })

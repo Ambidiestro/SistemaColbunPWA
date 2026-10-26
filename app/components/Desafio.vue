@@ -5,7 +5,7 @@ defineOptions({ name: 'DesafioEstacion' })
 
 const props = defineProps<{ idEstacion: number }>()
 const emit = defineEmits<{ volver: [] }>()
-const { responderDesafio, insignias, estacionesVisitadas, error } = usePasaporte()
+const { responderDesafio, insignias, estacionesVisitadas, secuencia, puedeAcceder, error } = usePasaporte()
 const desafio = computed(() => desafios[props.idEstacion])
 const completado = computed(() => !!desafio.value && insignias.value[props.idEstacion]?.desafioId === desafio.value.id)
 const opcion = ref('')
@@ -103,6 +103,7 @@ async function responder() {
       </form>
       <div class="flex flex-wrap gap-3">
         <UButton
+          v-if="puedeAcceder(idEstacion)"
           color="neutral"
           variant="outline"
           class="min-h-11"
@@ -110,6 +111,14 @@ async function responder() {
           @click="emit('volver')"
         >
           Volver al visor
+        </UButton>
+        <UButton
+          v-if="completado && secuencia.siguiente"
+          :to="`/estacion/${secuencia.siguiente}`"
+          class="min-h-11"
+          :disabled="guardando"
+        >
+          Continuar en la estación {{ secuencia.siguiente }}
         </UButton>
         <UButton
           to="/pasaporte"

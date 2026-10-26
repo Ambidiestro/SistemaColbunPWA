@@ -4,12 +4,8 @@ import { desafios } from '~~/shared/desafios'
 const { estaciones, cargar: cargarCatalogo } = useCatalogo()
 onMounted(cargarCatalogo)
 
-const { estacionesVisitadas, respuestasTrivias, insignias, error, reiniciarPasaporte, cargar } = usePasaporte()
-const eventos = new AbortController()
-onMounted(() => document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) void cargar()
-}, { signal: eventos.signal }))
-onBeforeUnmount(() => eventos.abort())
+const { estacionesVisitadas, respuestasTrivias, insignias, secuencia, cargado, error, reiniciarPasaporte, cargar } = usePasaporte()
+const aviso = useState('progreso-aviso', () => '')
 useSeoMeta({ title: 'Mi pasaporte | Angostura AR' })
 </script>
 
@@ -19,12 +15,40 @@ useSeoMeta({ title: 'Mi pasaporte | Angostura AR' })
       Mi pasaporte
     </h1>
     <p>{{ estacionesVisitadas.length }} de 4 estaciones visitadas. Tu progreso se guarda en este dispositivo.</p>
-    <p>{{ Object.keys(insignias).length }} de 4 insignias obtenidas al resolver los desafíos.</p>
+    <p>{{ secuencia.completadas.length }} de 4 insignias obtenidas al resolver los desafíos.</p>
+    <UAlert
+      v-if="aviso"
+      color="warning"
+      title="Sigue el orden del recorrido"
+      :description="aviso"
+      role="alert"
+    />
+    <UAlert
+      v-if="cargado && secuencia.libre"
+      color="success"
+      title="Recorrido completado"
+      description="Ya puedes visitar cualquier estación en el orden que prefieras."
+    />
     <UAlert
       v-if="error"
       color="warning"
       :description="error"
     />
+    <UButton
+      v-if="!cargado"
+      color="neutral"
+      variant="outline"
+      @click="cargar"
+    >
+      Volver a cargar progreso
+    </UButton>
+    <UButton
+      v-else
+      :to="secuencia.siguiente ? `/estacion/${secuencia.siguiente}` : '/'"
+      class="min-h-11"
+    >
+      {{ secuencia.siguiente ? `Continuar en la estación ${secuencia.siguiente}` : 'Elegir estación' }}
+    </UButton>
     <ul class="space-y-3">
       <li
         v-for="estacion in estaciones"

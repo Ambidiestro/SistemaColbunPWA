@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { estaciones, cargar } = useCatalogo()
+const { secuencia, cargado, puedeAcceder, error } = usePasaporte()
 onMounted(cargar)
 
 useSeoMeta({ title: 'Angostura AR | Explora el recorrido' })
@@ -31,6 +32,23 @@ useSeoMeta({ title: 'Angostura AR | Explora el recorrido' })
         >Participar en la encuesta opcional</NuxtLink>
       </p>
     </div>
+    <p
+      v-if="!cargado && !error"
+      role="status"
+    >
+      Cargando tu progreso…
+    </p>
+    <UAlert
+      v-if="error"
+      color="warning"
+      :description="error"
+    />
+    <UAlert
+      v-else-if="cargado"
+      :color="secuencia.libre ? 'success' : 'info'"
+      :title="secuencia.libre ? 'Recorrido completado: navegación libre' : `Continúa en la estación ${secuencia.siguiente}`"
+      :description="secuencia.libre ? 'Puedes volver a escanear cualquier estación.' : 'Acierta cada desafío para avanzar. Al completar los cuatro podrás volver a cualquiera.'"
+    />
     <div class="grid gap-4 sm:grid-cols-2">
       <UCard
         v-for="estacion in estaciones"
@@ -40,11 +58,13 @@ useSeoMeta({ title: 'Angostura AR | Explora el recorrido' })
           {{ estacion.nombre }}
         </h2>
         <UButton
-          :to="`/estacion/${estacion.id}`"
+          :to="puedeAcceder(estacion.id) ? `/estacion/${estacion.id}` : undefined"
+          :disabled="!puedeAcceder(estacion.id)"
+          :class="{ 'opacity-50': !puedeAcceder(estacion.id) }"
           variant="outline"
           class="min-h-11"
         >
-          Abrir estación {{ estacion.id }}
+          {{ puedeAcceder(estacion.id) ? 'Abrir' : 'Bloqueada' }} estación {{ estacion.id }}
         </UButton>
       </UCard>
     </div>

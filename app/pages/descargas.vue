@@ -4,6 +4,7 @@ import type { Estacion } from '~~/shared/catalogo'
 
 useSeoMeta({ title: 'Preparar recorrido | Angostura AR' })
 const { estaciones, cargar, activar, error: errorCatalogo } = useCatalogo()
+const { secuencia, cargado } = usePasaporte()
 const candidato = ref<Estacion[]>()
 const consultando = ref(false)
 const aviso = ref('')
@@ -144,10 +145,10 @@ onMounted(revisar)
       </UButton>
       <UButton
         class="min-h-11"
-        to="/estacion/1"
-        :disabled="!listo || trabajando || !!candidato"
+        :to="secuencia.siguiente ? `/estacion/${secuencia.siguiente}` : '/'"
+        :disabled="!listo || trabajando || !!candidato || !cargado"
       >
-        Comenzar recorrido
+        {{ secuencia.siguiente ? `Continuar en la estación ${secuencia.siguiente}` : 'Elegir estación' }}
       </UButton>
     </div>
   </UContainer>

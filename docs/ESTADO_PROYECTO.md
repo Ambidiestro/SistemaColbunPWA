@@ -10,7 +10,7 @@ Actualizado: 18-10-2026. Documento para compartir con la otra IA; describe el c�
 | PWA / Workbox | Manifest público, iconos 192/512/maskable/Apple, instalación/actualización, navegación offline, caché R2 y Range. Falta validar instalación móvil tras redesplegar. |
 | Prisma 7 / MySQL | Cliente Nitro y API. Las capturas del usuario muestran seis eventos y dos respuestas recibidas en MySQL; el agente no accedió directamente a esa BD. |
 | Docker / Coolify | Dockerfile revisado, lockfile congelado, controles de pnpm en YAML, `.dockerignore` y ejecución sin privilegios. Pendiente construir esta revisión en Coolify. |
-| Pasaporte | UUID local, visitas, respuestas e insignias en IndexedDB. Escanear registra visita; acertar trivia obtiene insignia. Conserva progreso de versiones anteriores. |
+| Pasaporte | UUID local, visitas, respuestas e insignias en IndexedDB. Recorrido 1 → 2 → 3 → 4; solo la siguiente pendiente, navegación libre al obtener las cuatro insignias. Conserva progreso anterior. |
 | Telemetría | Cola IndexedDB, escritura atómica con progreso, lotes de 50, reintentos y confirmación antes de borrar. API validada e inserción idempotente por `eventId`. |
 | Administrador | Login/logout con scrypt, cookie sellada HttpOnly/Secure/SameSite, expiración y revocación. Middleware Nitro protege `/api/admin/**`. Una cuenta/instancia; configurar secretos. |
 | Demografía | `/datos` opcional, borrador separado, `/privacidad` y endpoint validado. Capturas confirman recepción de opciones y fecha sin hora. |
@@ -39,7 +39,7 @@ Actualizado: 18-10-2026. Documento para compartir con la otra IA; describe el c�
 1. **Recorrido:** el usuario confirmó pruebas tras reiniciar el celular y en modo avión. Registrar navegador/modelo y completar matriz de distintos teléfonos; repetir para esta integración CMS/trivias. Instrucciones en `docs/PRUEBAS_COOLIFY.md`.
 2. **Instalación PWA:** redesplegar manifiesto/iconos y verificar instalación Android/iOS. El despliegue anterior devolvía 404 para estos recursos; HTTPS sí respondió. Evitar actualizaciones durante una experiencia AR.
 3. **MySQL:** recepción demostrada por el usuario. Validar seed, consultas nuevas y reenvío idempotente bajo fallos. Incorporar límites de frecuencia en proxy/API antes de exposición masiva; la API ya limita tamaño, tipo y forma de los datos.
-4. **Trivias:** interfaz, respuestas e insignias implementadas con preguntas provisionales. Reemplazar por contenido educativo aprobado y validar escaneo → respuesta → insignia offline en teléfono. No se bloquean estaciones por orden ni por respuesta incorrecta.
+4. **Trivias:** el usuario reporta pruebas correctas de CMS y recorrido en celular. Preguntas provisionales, respuestas e insignias implementadas. Nueva regla secuencial integrada: acertar habilita la siguiente; cuatro insignias permiten navegación libre. Repetir esta regla en teléfono y reemplazar preguntas por contenido aprobado.
 5. **Métricas:** dashboard con agregación de lectura implementado. Faltan agregados persistentes/retención de `ColaTelemetria` y política de grupos pequeños. Los eventos cuentan acciones, no visitantes únicos; sincronización con aplicación abierta/visible.
 6. **Demografía y privacidad:** formulario y endpoint implementados. Pendientes agregación y supresión de grupos pequeños, justificación de conservación sin plazo y revisión institucional/base jurídica, incluidos menores e infraestructura. No declarar anonimización irreversible solo por eliminar UUID.
 7. **Administración:** autenticación, dashboard y CMS básico/versionado implementados. Validar PATCH/publicación en MySQL real. Pendientes edición de preguntas/textos, disponibilidad, carga R2 y, si se requiere, múltiples cuentas/roles.
@@ -66,7 +66,7 @@ Eventos disponibles: `salir`, `detectado(id)`, `perdido(id)` y `error(mensaje)`.
 
 ## Verificación realizada
 
-- 45 pruebas automatizadas: descargas/AR, persistencia, transacciones, duplicados, lotes, instalación, seguridad, métricas/seed, CMS, catálogo e insignias. Servicios de BD probados con cliente simulado.
+- 48 pruebas automatizadas: descargas/AR, persistencia, transacciones, duplicados, lotes, instalación, seguridad, métricas/seed, CMS, catálogo, insignias y secuencia. Servicios de BD probados con cliente simulado.
 - ESLint sin errores. Comprobación TypeScript/Vue sin errores de tipos, con aviso pendiente de resolución del plugin `vue-router/volar/sfc-route-blocks`.
 - Build Nuxt correcto con autenticación, formulario, dashboard y seed integrados. Motores pesados separados del precache. La descarga AR completa se mide aparte.
 - Prueba HTTP aislada de cookies, 401, origen cruzado, revocación, límites, contrato demográfico y paginación inválida; formulario/borrador/redirección revisados en navegador. El usuario aportó evidencia de escritura MySQL; esta verificación local no se conectó a su BD.
@@ -82,3 +82,5 @@ Revisión del tablero, EDT, Figma y configuración de esta entrega: [KANBAN_EDT_
 Entrega posterior y evidencia de las capturas: [DASHBOARD_Y_PRUEBAS_MYSQL.md](./DASHBOARD_Y_PRUEBAS_MYSQL.md).
 
 Entrega 18-10-2026: [CMS, catálogo offline y desafíos](./CMS_Y_DESAFIOS.md).
+
+Regla posterior: [recorrido secuencial y pruebas](./RECORRIDO_SECUENCIAL.md).
