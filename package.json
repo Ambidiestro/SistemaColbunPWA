@@ -16,7 +16,7 @@
     "admin:hash": "node scripts/admin-hash.mjs",
     "test": "node --test tests/offline/*.test.ts tests/ar/*.test.ts tests/pwa/*.test.ts tests/server/*.test.ts",
     "test:offline": "node --test tests/offline/*.test.ts",
-    "test:ar": "node --test tests/ar/recursos.test.ts"
+    "test:ar": "node --test tests/ar/*.test.ts"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.142",

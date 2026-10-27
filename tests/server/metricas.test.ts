@@ -46,7 +46,7 @@ test('seed llena una tabla vacía una vez y preserva nombres/URLs editados', asy
   const { db, catalogo } = crearDbDePrueba()
   assert.equal((await sembrarEstaciones(db as unknown as PrismaClient)).count, 4)
   assert.deepEqual(catalogo.map(e => e.id), [1, 2, 3, 4])
-  assert.equal(catalogo[3].urlMind, 'https://assets.ambidiestro.dev/ar/target4.mind')
+  assert.equal(catalogo[3].urlMind, 'https://assets.ambidiestro.dev/ar/targets_estacion4.mind')
   catalogo[0].nombre = 'Contenido personalizado'
   catalogo[0].urlGlb = 'https://assets.ambidiestro.dev/ar/nuevo-v2.glb'
   assert.equal((await sembrarEstaciones(db as unknown as PrismaClient)).count, 0)

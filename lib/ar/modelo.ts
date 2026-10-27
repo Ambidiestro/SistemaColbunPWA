@@ -1,0 +1,186 @@
+import type { EtapaAr, PresentacionAr } from '../../shared/estaciones'
+
+type Vector = { x: number, y: number, z: number, set: (x: number, y: number, z: number) => void, setScalar: (n: number) => void }
+type Matriz = { determinant: () => number }
+type Caja = {
+  copy: (otra: Caja) => Caja
+  applyMatrix4: (matriz: Matriz) => Caja
+  union: (otra: Caja) => Caja
+  isEmpty: () => boolean
+  getSize: (vector: Vector) => Vector
+  getCenter: (vector: Vector) => Vector
+}
+export type ObjetoAr = {
+  parent: ObjetoAr | null
+  position: Vector
+  scale: Vector
+  rotation: { x: number, y: number, order: string, set: (x: number, y: number, z: number) => void }
+  visible: boolean
+  matrixWorld: Matriz
+  add: (...objetos: ObjetoAr[]) => void
+  remove: (objeto: ObjetoAr) => void
+  updateMatrixWorld: (force: boolean) => void
+  traverseVisible: (visitar: (nodo: ObjetoAr) => void) => void
+  isMesh?: boolean
+  isSkinnedMesh?: boolean
+  isInstancedMesh?: boolean
+  skeleton?: { update: () => void }
+  geometry?: { boundingBox: Caja | null, computeBoundingBox: () => void }
+  boundingBox?: Caja | null
+  computeBoundingBox?: () => void
+}
+export type ClipAr = { name: string, duration: number }
+export type ModeloAr = ObjetoAr & { animations?: ClipAr[] }
+type Accion = { clampWhenFinished: boolean, reset: () => Accion, play: () => Accion, setLoop: (modo: number, repeticiones: number) => Accion }
+type Mixer = {
+  timeScale: number
+  clipAction: (clip: ClipAr) => Accion
+  setTime: (segundos: number) => void
+  stopAllAction: () => void
+  uncacheRoot: (modelo: ModeloAr) => void
+}
+export type MotorThree = {
+  Group: new () => ObjetoAr
+  Box3: new () => Caja
+  Vector3: new () => Vector
+  AnimationMixer: new (modelo: ModeloAr) => Mixer
+  LoopOnce: number
+}
+
+export const DISTANCIA_MODELO = 250
+
+export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: PresentacionAr) {
+  const disponibles = (modelo.animations ?? []).filter(clip => Number.isFinite(clip.duration) && clip.duration > 0)
+  const clips = config.clips?.length
+    ? disponibles.filter(clip => config.clips!.includes(clip.name))
+    : disponibles.slice(0, 1)
+  const seleccionInvalida = config.clips?.some(nombre => !clips.some(clip => clip.name === nombre))
+  const duracion = Math.max(0, ...clips.map(clip => clip.duration))
+  const valida = !seleccionInvalida && config.etapas.every(etapa => Number.isFinite(etapa.segundo) && etapa.segundo >= 0 && etapa.segundo <= duracion)
+  const etapas: readonly EtapaAr[] = valida ? config.etapas : []
+  const aviso = !valida ? 'Los hitos configurados no corresponden a las animaciones de este modelo. Revisa su configuración.' : ''
+  const mixer = clips.length ? new three.AnimationMixer(modelo) : undefined
+  const acciones = clips.map((clip) => {
+    const accion = mixer!.clipAction(clip).setLoop(three.LoopOnce, 1)
+    accion.clampWhenFinished = true
+    return accion
+  })
+  const ir = (indice: number) => {
+    if (indice !== 0 && !etapas[indice]) return false
+    // Un clip que terminó queda pausado: reset permite buscar hacia atrás también.
+    acciones.forEach(accion => accion.reset().play())
+    if (mixer) {
+      mixer.timeScale = 1
+      mixer.setTime(etapas[indice]?.segundo ?? 0)
+    }
+    return true
+  }
+  ir(0)
+  return {
+    etapas, aviso, ir,
+    liberar() {
+      mixer?.stopAllAction()
+      mixer?.uncacheRoot(modelo)
+    }
+  }
+}
+
+// Solo se mide al cargar/cambiar de hito. Se excluyen partes invisibles o con escala cero.
+// La medición aislada evita la matriz singular que MindAR usa cuando pierde el target.
+export function medirModelo(three: MotorThree, orientacion: ObjetoAr) {
+  const padre = orientacion.parent
+  padre?.remove(orientacion)
+  try {
+    orientacion.updateMatrixWorld(true)
+    orientacion.traverseVisible(nodo => nodo.skeleton?.update())
+    const caja = new three.Box3()
+    const temporal = new three.Box3()
+    orientacion.traverseVisible((nodo) => {
+      if (!nodo.isMesh || !nodo.geometry || Math.abs(nodo.matrixWorld.determinant()) < 1e-12) return
+      // SkinnedMesh incluye la pose actual; InstancedMesh incluye sus instancias.
+      if (nodo.isSkinnedMesh || nodo.isInstancedMesh) nodo.computeBoundingBox?.()
+      else nodo.geometry.computeBoundingBox()
+      const limites = nodo.isSkinnedMesh || nodo.isInstancedMesh ? nodo.boundingBox : nodo.geometry.boundingBox
+      if (limites) caja.union(temporal.copy(limites).applyMatrix4(nodo.matrixWorld))
+    })
+    const centro = caja.getCenter(new three.Vector3())
+    const tamano = caja.getSize(new three.Vector3())
+    if (caja.isEmpty() || ![centro.x, centro.y, centro.z, tamano.x, tamano.y, tamano.z].every(Number.isFinite)
+      || Math.max(tamano.x, tamano.y, tamano.z) <= 1e-8) throw new Error('El modelo no tiene una geometría visible de tamaño válido.')
+    return { centro, tamano }
+  } finally { padre?.add(orientacion) }
+}
+
+export function crearPresentacion(three: MotorThree, modelo: ModeloAr, contenedor: ObjetoAr, config: PresentacionAr) {
+  const giro = new three.Group()
+  giro.rotation.order = 'YXZ'
+  const encuadre = new three.Group()
+  const centrado = new three.Group()
+  const orientacion = new three.Group()
+  orientacion.rotation.set(...config.rotacion.map(grados => grados * Math.PI / 180) as [number, number, number])
+  contenedor.add(giro)
+  giro.add(encuadre)
+  encuadre.add(centrado)
+  centrado.add(orientacion)
+  orientacion.add(modelo)
+  const secuencia = crearSecuencia(three, modelo, config)
+  let medida: ReturnType<typeof medirModelo>
+  try {
+    medida = medirModelo(three, orientacion)
+  } catch (error) {
+    secuencia.liberar()
+    throw error
+  }
+  let indiceActual = 0
+  let proyeccion: readonly number[] = []
+  let fraccionAltura = 0.45
+  let zoom = 1
+  const ajustar = () => {
+    const { tamano, centro } = medida
+    let escala = 0.9 / Math.max(tamano.x, tamano.y, tamano.z)
+    if (config.anclaje === 'camara') {
+      const [px, py] = [proyeccion[0], proyeccion[5]]
+      if (!px || !py) return
+      escala = Math.min(2 * DISTANCIA_MODELO / px * 0.82 / Math.max(tamano.x, tamano.z),
+        2 * DISTANCIA_MODELO / py * fraccionAltura / Math.max(tamano.y, tamano.z))
+    }
+    encuadre.scale.setScalar(escala * config.escala)
+    centrado.position.set(-centro.x, -centro.y, -centro.z)
+  }
+  return {
+    etapas: secuencia.etapas,
+    aviso: secuencia.aviso,
+    resize(elementos: readonly number[], alturaDisponible = 0.45) {
+      proyeccion = elementos
+      fraccionAltura = Math.max(0.01, Math.min(1, alturaDisponible))
+      ajustar()
+    },
+    ir(indice: number) {
+      if (!secuencia.ir(indice)) return false
+      try {
+        medida = medirModelo(three, orientacion)
+      } catch (error) {
+        secuencia.ir(indiceActual)
+        throw error
+      }
+      indiceActual = indice
+      ajustar()
+      return true
+    },
+    girar(dx: number, dy: number) {
+      giro.rotation.y += dx * 0.008
+      const limite = Math.PI * 75 / 180
+      giro.rotation.x = Math.max(-limite, Math.min(limite, giro.rotation.x + dy * 0.008))
+    },
+    acercar(factor: number) {
+      zoom = Math.min(2.5, Math.max(0.6, zoom * factor))
+      giro.scale.setScalar(zoom)
+    },
+    restablecer() {
+      giro.rotation.set(0, 0, 0)
+      giro.scale.setScalar(1)
+      zoom = 1
+    },
+    liberar: secuencia.liberar
+  }
+}

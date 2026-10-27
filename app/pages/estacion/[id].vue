@@ -50,7 +50,24 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
       :url-mind="estacion.urlMind"
       @detectado="marcarVisita"
       @salir="navigateTo('/')"
-    />
+    >
+      <template #acciones>
+        <UButton
+          v-if="detectada"
+          class="min-h-11 w-full justify-center"
+          @click="mostrandoDesafio = true"
+        >
+          Responder desafío
+        </UButton>
+        <p
+          v-if="errorProgreso"
+          role="alert"
+          class="rounded-lg bg-red-950 p-3 text-center text-white"
+        >
+          {{ errorProgreso }}
+        </p>
+      </template>
+    </ArViewer>
     <Desafio
       v-else-if="mostrandoDesafio"
       :id-estacion="estacion.id"
@@ -94,19 +111,5 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
         </div>
       </template>
     </UContainer>
-    <UButton
-      v-if="detectada && listo && !ocupado && !mostrandoDesafio"
-      class="fixed inset-x-4 bottom-28 z-[60] mx-auto min-h-11 max-w-lg justify-center"
-      @click="mostrandoDesafio = true"
-    >
-      Responder desafío
-    </UButton>
-    <p
-      v-if="errorProgreso"
-      role="alert"
-      class="fixed inset-x-4 top-28 z-[60] rounded-lg bg-red-950 p-3 text-center text-white"
-    >
-      {{ errorProgreso }}
-    </p>
   </div>
 </template>
