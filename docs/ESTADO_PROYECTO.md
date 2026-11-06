@@ -1,6 +1,8 @@
 # Angostura AR — estado y siguiente paso
 
-Actualizado: 26-10-2026. Documento para compartir con la otra IA; describe el código existente, no una certificación de producción.
+Actualizado: 06-11-2026. Documento para compartir con la otra IA; describe el código existente, no una certificación de producción.
+
+Nueva iteración tras visita a Colbún: [feedback de Román](./QUIBAR_Y_VISITA.md). Android e iPhone confirmados. Desplazamiento táctil y soporte offline de MP3 preparados. Esta entrega añade [avatar 2D de Quibar, texto en perspectiva y controles móviles compactos](./QUIBAR_UI_Y_AUDIO.md). Faltan grabaciones, guiones definitivos y nuevos targets. El anclaje real al suelo no está implementado.
 
 ## Implementado
 
@@ -19,7 +21,8 @@ Actualizado: 26-10-2026. Documento para compartir con la otra IA; describe el c�
 | Descarga de estaciones | `/descargas`: estima cuota/tamaños sin duplicar el pez, descarga motores y recursos, solicita persistencia y verifica cachés antes de habilitar el inicio. |
 | Catálogo / CMS | Editor administrativo de nombre, versión y URLs con control de concurrencia. Catálogo público MySQL; actualización local completa desde Descargas, conservando la anterior ante fallos. |
 | Trivias | Cuatro preguntas provisionales autorizadas, validación local, reintentos e insignias. Al abrir el desafío se desmonta la cámara. |
-| Visor AR | Validación offline; visor genérico con encuadre, rotación, zoom, hitos mediante AnimationMixer y configuración por estación. Conserva exploración fija ante la cámara; puede configurarse seguimiento del marcador. |
+| Visor AR | Validación offline; encuadre, rotación, zoom, desplazamiento con uno/dos dedos, hitos mediante AnimationMixer y configuración por estación. Conserva exploración fija ante la cámara; puede configurarse seguimiento del marcador. |
+| Quibar | Avatar 2D local, diálogo con texto en perspectiva/fijo y controles de reproducción; descarga/verificación de MP3 incluida. Registro vacío hasta disponer de guiones aprobados y audios publicados. |
 | Ciclo de vida | Apaga tracks también ante permisos tardíos; pausa al ocultar la página; elimina escena, geometrías, texturas y renderer WebGL. Falta medir memoria/batería en teléfono. |
 | Motor offline | `lib/ar/motor.ts`: conectado a descargas; guarda ambos motores en `angostura-ar-runtime-v1`; SW los sirve localmente. |
 
@@ -47,7 +50,7 @@ Actualizado: 26-10-2026. Documento para compartir con la otra IA; describe el c�
 
 ## Información necesaria para el siguiente paso
 
-- Catálogo inicial actualizado por el usuario: `/ar/pez_secuencia_educativa.glb` compartido y `/ar/targets_estacion1.mind` a `/ar/targets_estacion4.mind`. Solo está terminado el modelo de estación 3; faltan 1, 2 y 4. MySQL y el catálogo offline existente requieren publicación/descarga explícita; editar el catálogo inicial no los sustituye.
+- Catálogo inicial actual: `/ar/estacion2_evolucion.glb` para la estación 2; `/ar/pez_secuencia_educativa.glb` en las otras tres. Estaciones 1 y 4 siguen con modelo provisional. La revisión de modelos y contenido educativo continúa tras la visita. Los targets publicados siguen siendo `targets_estacion1.mind` a `targets_estacion4.mind`; faltan los archivos de los nuevos QR para revisarlos. MySQL y el catálogo offline requieren publicación/descarga explícita.
 - Dominio confirmado y desplegado en Coolify: `https://web2.ambidiestro.dev`.
 - MySQL ya recibe registros desde el despliegue según las capturas. Mantener secretos solo en ejecución; no volver a aplicar la migración inicial a esas tablas por esta entrega.
 
@@ -66,7 +69,8 @@ Eventos disponibles: `salir`, `detectado(id)`, `perdido(id)` y `error(mensaje)`.
 
 ## Verificación realizada
 
-- 55 pruebas automatizadas aprobadas: descargas/AR, persistencia, transacciones, duplicados, lotes, instalación, seguridad, métricas/seed, CMS, catálogo, insignias, secuencia, encuadre, animación y gestos. Servicios de BD probados con cliente simulado; no sustituyen cámara real.
+- 59 pruebas automatizadas aprobadas: descargas/AR, persistencia, transacciones, duplicados, lotes, instalación, seguridad, métricas/seed, CMS, catálogo, insignias, secuencia, encuadre, animación, desplazamiento, paquetes de audio y tiempo/recorrido del texto de Quibar. Servicios de BD probados con cliente simulado; no sustituyen cámara ni audio reales.
+- Interfaz de Quibar revisada en navegador a 390×844 y 320×568: menú plegable/desplazable, eventos de herramientas/desafío, flechas de etapa, diálogo, cierre con Escape, pausa del texto y lectura fija con movimiento reducido. Vista aislada sin cámara ni conexión a MySQL, retirada tras verificarla. Capturas en `docs/evidencia/`.
 - ESLint sin errores. Comprobación TypeScript/Vue sin errores de tipos, con aviso pendiente de resolución del plugin `vue-router/volar/sfc-route-blocks`.
 - Build Nuxt correcto con autenticación, formulario, dashboard y seed integrados. Motores pesados separados del precache. La descarga AR completa se mide aparte.
 - Prueba HTTP aislada de cookies, 401, origen cruzado, revocación, límites, contrato demográfico y paginación inválida; formulario/borrador/redirección revisados en navegador. El usuario aportó evidencia de escritura MySQL; esta verificación local no se conectó a su BD.

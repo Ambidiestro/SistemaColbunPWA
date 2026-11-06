@@ -59,6 +59,8 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
         >
           Responder desafío
         </UButton>
+      </template>
+      <template #avisos>
         <p
           v-if="errorProgreso"
           role="alert"

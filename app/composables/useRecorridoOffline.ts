@@ -3,6 +3,7 @@ import type { EstacionDescargable } from '~~/lib/offline/paquetes'
 import { archivosMotorAr, prepararMotorAr, verificarMotorAr } from '~~/lib/ar/motor'
 import { comprobarEspacio } from '~~/lib/offline/almacenamiento'
 import { verificarAplicacionOffline } from '~~/lib/offline/aplicacion'
+import { recursosDeEstacion } from '~~/shared/narraciones'
 
 export function useRecorridoOffline(fuente: MaybeRefOrGetter<readonly EstacionDescargable[]>) {
   const paquetes = usePaquetesOffline()
@@ -35,7 +36,7 @@ export function useRecorridoOffline(fuente: MaybeRefOrGetter<readonly EstacionDe
         fase.value = 'Comprobando aplicación y espacio disponible…'
         await verificarAplicacionOffline()
         const recursos = [
-          ...catalogo.flatMap(e => [e.urlGlb, e.urlMind].map(url => ({ url, cache: 'angostura-assets-v1' }))),
+          ...catalogo.flatMap(e => recursosDeEstacion(e).map(({ url }) => ({ url, cache: 'angostura-assets-v1' }))),
           ...archivosMotorAr.map(url => ({ url, cache: 'angostura-ar-runtime-v1' }))
         ]
         espacio.value = await comprobarEspacio(recursos)

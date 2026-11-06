@@ -1,13 +1,23 @@
 export function activarGestos(
   canvas: HTMLCanvasElement,
-  controles: { girar: (dx: number, dy: number) => void, acercar: (factor: number) => void },
+  controles: { girar: (dx: number, dy: number) => void, acercar: (factor: number) => void, mover: (dx: number, dy: number) => void },
   signal: AbortSignal,
-  activo: () => boolean
+  activo: () => boolean,
+  modo: () => 'girar' | 'mover' = () => 'girar'
 ) {
   const punteros = new Map<number, { x: number, y: number }>()
   const distancia = () => {
     const [a, b] = [...punteros.values()]
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+  }
+  const centro = () => {
+    const puntos = [...punteros.values()]
+    return { x: puntos.reduce((s, p) => s + p.x, 0) / puntos.length,
+      y: puntos.reduce((s, p) => s + p.y, 0) / puntos.length }
+  }
+  const desplazar = (dx: number, dy: number) => {
+    const rect = canvas.getBoundingClientRect()
+    if (rect.width > 0 && rect.height > 0) controles.mover(dx / rect.width, dy / rect.height)
   }
   const limpiar = () => {
     for (const id of punteros.keys()) if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
@@ -27,10 +37,20 @@ export function activarGestos(
     const anterior = punteros.get(event.pointerId)
     if (!anterior) return
     const previa = distancia()
-    if (punteros.size === 1) controles.girar(event.clientX - anterior.x, event.clientY - anterior.y)
+    const centroAnterior = centro()
+    if (punteros.size === 1) {
+      const dx = event.clientX - anterior.x
+      const dy = event.clientY - anterior.y
+      if (modo() === 'mover' || event.shiftKey) desplazar(dx, dy)
+      else controles.girar(dx, dy)
+    }
     anterior.x = event.clientX
     anterior.y = event.clientY
-    if (punteros.size === 2 && previa > 0) controles.acercar(distancia() / previa)
+    if (punteros.size === 2) {
+      const centroNuevo = centro()
+      desplazar(centroNuevo.x - centroAnterior.x, centroNuevo.y - centroAnterior.y)
+      if (previa > 0) controles.acercar(distancia() / previa)
+    }
   }, { signal })
   for (const nombre of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     canvas.addEventListener(nombre, (event) => {

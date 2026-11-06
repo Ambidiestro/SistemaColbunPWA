@@ -2,6 +2,7 @@ import { validarCatalogo } from '../../shared/catalogo.ts'
 import type { Estacion } from '../../shared/catalogo.ts'
 import { estaciones } from '../../shared/estaciones.ts'
 import { respuestaCompleta } from './almacenamiento.ts'
+import { recursosDeEstacion } from '../../shared/narraciones.ts'
 
 const CACHE = 'angostura-catalogo-v1'
 const CLAVE = '/__catalogo/actual'
@@ -22,7 +23,7 @@ export async function obtenerCatalogoPublicado(): Promise<Estacion[]> {
 export async function activarCatalogo(datos: readonly Estacion[]) {
   const catalogo = validarCatalogo(datos)
   const recursos = await caches.open('angostura-assets-v1')
-  for (const url of new Set(catalogo.flatMap(e => [e.urlGlb, e.urlMind]))) {
+  for (const url of new Set(catalogo.flatMap(e => recursosDeEstacion(e).map(r => r.url)))) {
     if (!respuestaCompleta(await recursos.match(url))) throw new Error('Descarga incompleta: se conserva el catálogo anterior.')
   }
   // Una sola escritura activa el conjunto; nunca se borra el catálogo anterior antes.

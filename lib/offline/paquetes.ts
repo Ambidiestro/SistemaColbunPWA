@@ -1,4 +1,5 @@
 import { computed, readonly, ref } from 'vue'
+import { recursosDeEstacion, narracionesQuibar } from '../../shared/narraciones.ts'
 
 const CACHE_NAME = 'angostura-assets-v1'
 const ASSET_ORIGIN = 'https://assets.ambidiestro.dev'
@@ -18,7 +19,7 @@ interface Archivo {
   error?: string
 }
 
-function listarArchivos(estaciones: readonly EstacionDescargable[]): Archivo[] {
+function listarArchivos(estaciones: readonly EstacionDescargable[], narraciones: typeof narracionesQuibar): Archivo[] {
   if (!estaciones.length) throw new Error('No hay estaciones para preparar.')
   if (new Set(estaciones.map(e => e.id)).size !== estaciones.length) {
     throw new Error('Hay estaciones repetidas.')
@@ -27,8 +28,9 @@ function listarArchivos(estaciones: readonly EstacionDescargable[]): Archivo[] {
     if (!Number.isInteger(estacion.id) || estacion.id < 1 || estacion.id > 4) {
       throw new Error('La estación debe tener un ID entre 1 y 4.')
     }
-    return (['glb', 'mind'] as const).map((extension): Archivo => {
-      const url = new URL(extension === 'glb' ? estacion.urlGlb : estacion.urlMind)
+    return recursosDeEstacion(estacion, narraciones).map((recurso): Archivo => {
+      const { extension } = recurso
+      const url = new URL(recurso.url)
       if (url.origin !== ASSET_ORIGIN || !url.pathname.startsWith('/ar/')
         || !url.pathname.toLowerCase().endsWith(`.${extension}`)
         || url.username || url.password || url.hash) {
@@ -48,7 +50,7 @@ function esRespuestaValida(response: Response | undefined): boolean {
 const mensajeError = (error: unknown) => error instanceof Error ? error.message : String(error)
 const disponible = (archivo: Archivo) => ['existente', 'guardado'].includes(archivo.estado)
 
-export function usePaquetesOffline() {
+export function usePaquetesOffline(narraciones = narracionesQuibar) {
   const archivos = ref<Archivo[]>([])
   const ocupado = ref(false)
   const error = ref<string | null>(null)
@@ -69,7 +71,7 @@ export function usePaquetesOffline() {
       if (typeof window === 'undefined' || !globalThis.isSecureContext || !('caches' in globalThis)) {
         throw new Error('El almacenamiento offline requiere un navegador con HTTPS o localhost.')
       }
-      archivos.value = listarArchivos(estaciones)
+      archivos.value = listarArchivos(estaciones, narraciones)
       const cache = await caches.open(CACHE_NAME)
 
       // Secuencial para limitar consumo de memoria y conservar descargas parciales.

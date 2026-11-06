@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import { usePaquetesOffline } from '../../lib/offline/paquetes.ts'
+import { narracionesDeEstacion } from '../../shared/narraciones.ts'
 
 const estaciones = [1, 2, 3, 4].map(id => ({
   id,
@@ -10,6 +11,11 @@ const estaciones = [1, 2, 3, 4].map(id => ({
 const binario = () => new Response(new Uint8Array([1, 2, 3]), {
   headers: { 'content-type': 'application/octet-stream', 'content-length': '3' }
 })
+const narracion = {
+  id: 'introduccion-v1', estacionId: 1, urlGlb: estaciones[0]!.urlGlb,
+  titulo: 'Prueba', transcripcion: 'Texto de prueba.',
+  urlAudio: 'https://assets.ambidiestro.dev/ar/audio/quibar-e1-intro-v1.mp3'
+}
 const almacen = new Map<string, Response>()
 const originales = new Map(['window', 'isSecureContext', 'caches'].map(key => [
   key, Object.getOwnPropertyDescriptor(globalThis, key)
@@ -64,6 +70,35 @@ test('descarga las cuatro estaciones y reutiliza los ocho archivos sin red', asy
   almacen.delete(estaciones[0]!.urlMind)
   assert.equal(await paquetes.verificar(estaciones), false)
   assert.equal(paquetes.listo.value, false)
+})
+
+test('el paquete de Quibar exige audio completo y luego funciona sin red', async () => {
+  let parcial = true
+  const request = mock.method(globalThis, 'fetch', async (url: string, opciones?: RequestInit) => {
+    assert.equal(opciones?.credentials, 'omit')
+    if (url.endsWith('.mp3')) return parcial
+      ? new Response(new Uint8Array([1]), { status: 206 })
+      : new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'audio/mpeg' } })
+    return binario()
+  })
+  const paquetes = usePaquetesOffline([narracion])
+  assert.equal(await paquetes.descargar([estaciones[0]!]), false)
+  assert.equal(paquetes.listo.value, false)
+  parcial = false
+  assert.equal(await paquetes.descargar([estaciones[0]!]), true)
+  assert.equal(almacen.size, 3)
+  request.mock.mockImplementation(async () => {
+    throw new Error('Sin red')
+  })
+  assert.equal(await paquetes.descargar([estaciones[0]!]), true)
+  almacen.delete(narracion.urlAudio)
+  assert.equal(await paquetes.verificar([estaciones[0]!]), false)
+})
+
+test('una guía no se aplica a otro GLB y rechaza URLs externas o etapas duplicadas', () => {
+  assert.deepEqual(narracionesDeEstacion({ ...estaciones[0]!, urlGlb: 'https://assets.ambidiestro.dev/ar/otro.glb' }, [narracion]), [])
+  assert.throws(() => narracionesDeEstacion(estaciones[0]!, [{ ...narracion, urlAudio: 'https://otro.example/voz.mp3' }]))
+  assert.throws(() => narracionesDeEstacion(estaciones[0]!, [narracion, { ...narracion, id: 'duplicada' }]))
 })
 
 test('conserva una descarga parcial y reintenta solo lo pendiente', async () => {

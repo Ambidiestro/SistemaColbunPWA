@@ -135,6 +135,12 @@ export function crearPresentacion(three: MotorThree, modelo: ModeloAr, contenedo
   let proyeccion: readonly number[] = []
   let fraccionAltura = 0.45
   let zoom = 1
+  const desplazamiento = { x: 0, y: 0 }
+  const posicionar = () => {
+    const ancho = config.anclaje === 'camara' ? 2 * DISTANCIA_MODELO / (proyeccion[0] || 1) : 1
+    const alto = config.anclaje === 'camara' ? 2 * DISTANCIA_MODELO / (proyeccion[5] || 1) : 1
+    giro.position.set(desplazamiento.x * ancho, -desplazamiento.y * alto, 0)
+  }
   const ajustar = () => {
     const { tamano, centro } = medida
     let escala = 0.9 / Math.max(tamano.x, tamano.y, tamano.z)
@@ -154,6 +160,7 @@ export function crearPresentacion(three: MotorThree, modelo: ModeloAr, contenedo
       proyeccion = elementos
       fraccionAltura = Math.max(0.01, Math.min(1, alturaDisponible))
       ajustar()
+      posicionar()
     },
     ir(indice: number) {
       if (!secuencia.ir(indice)) return false
@@ -176,10 +183,19 @@ export function crearPresentacion(three: MotorThree, modelo: ModeloAr, contenedo
       zoom = Math.min(2.5, Math.max(0.6, zoom * factor))
       giro.scale.setScalar(zoom)
     },
+    mover(dx: number, dy: number) {
+      if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
+      desplazamiento.x = Math.max(-1, Math.min(1, desplazamiento.x + dx))
+      desplazamiento.y = Math.max(-1, Math.min(1, desplazamiento.y + dy))
+      posicionar()
+    },
     restablecer() {
       giro.rotation.set(0, 0, 0)
       giro.scale.setScalar(1)
       zoom = 1
+      desplazamiento.x = 0
+      desplazamiento.y = 0
+      posicionar()
     },
     liberar: secuencia.liberar
   }

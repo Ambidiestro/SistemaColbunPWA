@@ -83,6 +83,7 @@ const mensaje = ref('')
 const aviso = ref('')
 const etapas = ref<readonly EtapaAr[]>([])
 const etapaActual = ref(0)
+const modoGesto = ref<'girar' | 'mover'>('girar')
 const cargando = computed(() => estado.value === 'cargando')
 const activo = computed(() => ['buscando', 'detectado'].includes(estado.value))
 const estadoTexto = computed(() => ({
@@ -336,7 +337,7 @@ async function iniciar() {
       emit('perdido', id)
     }, { signal })
     controller.dummyRun(video)
-    if (scene.canvas) activarGestos(scene.canvas, actual.presentacion, signal, () => estado.value === 'detectado')
+    if (scene.canvas) activarGestos(scene.canvas, actual.presentacion, signal, () => estado.value === 'detectado', () => modoGesto.value)
     estado.value = 'buscando'
     controller.processVideo(video)
   } catch (error) {
@@ -360,10 +361,9 @@ function cambiarEtapa(paso: -1 | 1) {
   }
 }
 
-function ajustarVista(accion: 'menos' | 'mas' | 'centrar') {
+function restablecerVista() {
   if (estado.value !== 'detectado') return
-  if (accion === 'centrar') sesion?.presentacion?.restablecer()
-  else sesion?.presentacion?.acercar(accion === 'mas' ? 1.2 : 1 / 1.2)
+  sesion?.presentacion?.restablecer()
 }
 
 function salir() {
@@ -428,7 +428,7 @@ onBeforeUnmount(() => {
     </div>
     <div
       ref="panel"
-      class="absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 mx-auto max-h-[45dvh] max-w-lg space-y-2 overflow-y-auto rounded-xl bg-slate-950 p-3"
+      class="absolute inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-lg space-y-2 rounded-2xl border border-slate-700 bg-slate-950 p-3 shadow-lg"
     >
       <p
         v-if="aviso"
@@ -437,84 +437,26 @@ onBeforeUnmount(() => {
       >
         {{ aviso }}
       </p>
-      <template v-if="estado === 'detectado'">
-        <div
-          v-if="etapas.length"
-          class="flex items-center gap-2"
-        >
-          <UButton
-            color="neutral"
-            class="min-h-11"
-            :disabled="etapaActual === 0"
-            @click="cambiarEtapa(-1)"
-          >
-            Anterior
-          </UButton>
-          <p
-            role="status"
-            aria-live="polite"
-            class="flex-1 text-center text-sm"
-          >
-            {{ etapaActual + 1 }}/{{ etapas.length }} · {{ etapas[etapaActual]?.nombre }}
-          </p>
-          <UButton
-            color="neutral"
-            class="min-h-11"
-            :disabled="etapaActual === etapas.length - 1"
-            @click="cambiarEtapa(1)"
-          >
-            Siguiente
-          </UButton>
-        </div>
-        <p class="text-center text-xs text-slate-200">
-          Arrastra para girar; pellizca o usa la rueda para acercar.
-        </p>
-        <div class="flex gap-2">
-          <UButton
-            class="min-h-11 flex-1 justify-center"
-            color="neutral"
-            aria-label="Alejar modelo"
-            @click="ajustarVista('menos')"
-          >
-            −
-          </UButton>
-          <UButton
-            class="min-h-11 flex-1 justify-center"
-            color="neutral"
-            @click="ajustarVista('centrar')"
-          >
-            Restablecer vista
-          </UButton>
-          <UButton
-            class="min-h-11 flex-1 justify-center"
-            color="neutral"
-            aria-label="Acercar modelo"
-            @click="ajustarVista('mas')"
-          >
-            +
-          </UButton>
-        </div>
-      </template>
-      <slot name="acciones" />
-      <div class="flex gap-3">
-        <UButton
-          class="min-h-11 flex-1 justify-center"
-          color="primary"
-          :loading="cargando"
-          :disabled="cargando"
-          @click="iniciar"
-        >
-          {{ activo ? 'Reiniciar' : estado === 'pausado' ? 'Reanudar cámara' : 'Iniciar cámara' }}
-        </UButton>
-        <UButton
-          class="min-h-11 flex-1 justify-center"
-          color="neutral"
-          variant="solid"
-          @click="salir"
-        >
-          Salir
-        </UButton>
-      </div>
+      <slot name="avisos" />
+      <ControlesAr
+        v-model:modo-gesto="modoGesto"
+        :id-estacion="idEstacion"
+        :url-glb="urlGlb"
+        :detectado="estado === 'detectado'"
+        :activo="activo"
+        :cargando="cargando"
+        :pausado="estado === 'pausado'"
+        :etapas="etapas"
+        :etapa-actual="etapaActual"
+        @etapa="cambiarEtapa"
+        @restablecer="restablecerVista"
+        @iniciar="iniciar"
+        @salir="salir"
+      >
+        <template #acciones>
+          <slot name="acciones" />
+        </template>
+      </ControlesAr>
     </div>
   </section>
 </template>

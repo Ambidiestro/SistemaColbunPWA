@@ -41,7 +41,7 @@ registerRoute(
   ({ url }) =>
     url.origin === ASSET_ORIGIN
     && url.pathname.startsWith('/ar/')
-    && /\.(glb|mind|webp|png)$/i.test(url.pathname),
+    && /\.(glb|mind|webp|png|mp3)$/i.test(url.pathname),
   new CacheFirst({
     cacheName: 'angostura-assets-v1',
     fetchOptions: { mode: 'cors', credentials: 'omit' },

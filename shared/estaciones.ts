@@ -63,7 +63,6 @@ const etapasEvolucion = Object.freeze([
   { nombre: 'Cenozoico: Era de los Mamíferos y el Hombre', segundo: 225 }
 ].map(etapa => Object.freeze(etapa)))
 
-
 const presentacion = (opciones: Partial<PresentacionAr> = {}): PresentacionAr => Object.freeze({
   anclaje: 'camara',
   escala: 1,
@@ -78,14 +77,14 @@ const presentacion = (opciones: Partial<PresentacionAr> = {}): PresentacionAr =>
 // Para seguir físicamente el target usar 'marcador' y calibrar su orientación en terreno.
 export const presentaciones: Readonly<Record<number, PresentacionAr>> = Object.freeze({
   1: presentacion({ recursoProvisional: estaciones[0]!.urlGlb }),
-  
-  2: presentacion({ 
+
+  2: presentacion({
     etapas: etapasEvolucion,
-    anclaje: 'camara',          // Cambiamos a marcador para que se fije al papel acrílico
-    rotacion: [45, 0, 0],       // 45° en X lo inclina hacia el alumno; 180° en Y lo orienta al frente
-    escala: 1.2                   // Le subimos un toque la escala para que luzca imponente como el pez
+    anclaje: 'camara', // Exploración frente a la cámara; no está anclado al suelo.
+    rotacion: [45, 0, 0], // Inclinación del modelo en X; Y permanece en 0°.
+    escala: 1.2
   }),
-  
+
   3: presentacion({ etapas: etapasPez }),
   4: presentacion({ recursoProvisional: estaciones[3]!.urlGlb })
 })
