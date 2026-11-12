@@ -1,8 +1,10 @@
 import { computed, readonly, ref } from 'vue'
 import { recursosDeEstacion, narracionesQuibar } from '../../shared/narraciones.ts'
+import { CACHE_RECURSOS, validarUrlRecurso } from '../../shared/recursos.ts'
+import { buscarRecursoGuardado, respuestaCompleta } from './almacenamiento.ts'
+import { guardarEstadoDescargas } from './descargas.ts'
 
-const CACHE_NAME = 'angostura-assets-v1'
-const ASSET_ORIGIN = 'https://assets.ambidiestro.dev'
+const CACHE_NAME = CACHE_RECURSOS
 
 export interface EstacionDescargable {
   id: number
@@ -30,22 +32,13 @@ function listarArchivos(estaciones: readonly EstacionDescargable[], narraciones:
     }
     return recursosDeEstacion(estacion, narraciones).map((recurso): Archivo => {
       const { extension } = recurso
-      const url = new URL(recurso.url)
-      if (url.origin !== ASSET_ORIGIN || !url.pathname.startsWith('/ar/')
-        || !url.pathname.toLowerCase().endsWith(`.${extension}`)
-        || url.username || url.password || url.hash) {
-        throw new Error(`La estación ${estacion.id} requiere un .${extension} en ${ASSET_ORIGIN}/ar/.`)
-      }
-      return { estacionId: estacion.id, url: url.href, estado: 'pendiente' }
+      validarUrlRecurso(recurso.url, extension)
+      return { estacionId: estacion.id, url: recurso.url, estado: 'pendiente' }
     })
   })
 }
 
-function esRespuestaValida(response: Response | undefined): boolean {
-  return !!response && response.status === 200 && response.body !== null
-    && response.headers.get('content-length') !== '0'
-    && !/text\/|json|xml/i.test(response.headers.get('content-type') ?? '')
-}
+const esRespuestaValida = respuestaCompleta
 
 const mensajeError = (error: unknown) => error instanceof Error ? error.message : String(error)
 const disponible = (archivo: Archivo) => ['existente', 'guardado'].includes(archivo.estado)
@@ -55,7 +48,7 @@ export function usePaquetesOffline(narraciones = narracionesQuibar) {
   const ocupado = ref(false)
   const error = ref<string | null>(null)
   const completados = computed(() => archivos.value.filter(disponible).length)
-  const listo = computed(() => !ocupado.value && archivos.value.length > 0
+  const listo = computed(() => !ocupado.value && !error.value && archivos.value.length > 0
     && completados.value === archivos.value.length)
   // Progreso por archivos completados, no por bytes transferidos.
   const progreso = computed(() => archivos.value.length
@@ -77,7 +70,7 @@ export function usePaquetesOffline(narraciones = narracionesQuibar) {
       // Secuencial para limitar consumo de memoria y conservar descargas parciales.
       for (const archivo of archivos.value) {
         try {
-          const existente = await cache.match(archivo.url)
+          const existente = await buscarRecursoGuardado(archivo.url, CACHE_NAME)
           if (esRespuestaValida(existente)) {
             archivo.estado = 'existente'
             continue
@@ -107,6 +100,16 @@ export function usePaquetesOffline(narraciones = narracionesQuibar) {
           error.value = archivo.error
         }
       }
+      // Se recalcula también cuando falta un archivo: un registro antiguo no acredita la caché.
+      await guardarEstadoDescargas(estaciones.map((estacion) => {
+        const recursos = archivos.value.filter(archivo => archivo.estacionId === estacion.id)
+        return {
+          estacionId: estacion.id,
+          urls: recursos.map(archivo => archivo.url),
+          estado: recursos.length > 0 && recursos.every(disponible) ? 'descargada' : 'pendiente',
+          verificadaEn: Date.now()
+        }
+      }))
       return archivos.value.every(disponible)
     } catch (causa) {
       error.value = mensajeError(causa)

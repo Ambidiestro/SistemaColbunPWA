@@ -367,8 +367,8 @@ function restablecerVista() {
 }
 
 function salir() {
-  detener()
-  estado.value = 'listo'
+  // La página confirma el desafío pendiente; cancelar conserva la experiencia.
+  // Al salir realmente (o abrir la trivia), onBeforeUnmount libera cámara/WebGL.
   emit('salir')
 }
 function pausar() {

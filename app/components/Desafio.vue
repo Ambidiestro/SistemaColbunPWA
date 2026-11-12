@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { desafios } from '~~/shared/desafios'
+import { tieneInsignia } from '~~/shared/progreso'
 
 defineOptions({ name: 'DesafioEstacion' })
 
@@ -7,7 +8,7 @@ const props = defineProps<{ idEstacion: number }>()
 const emit = defineEmits<{ volver: [] }>()
 const { responderDesafio, insignias, estacionesVisitadas, secuencia, puedeAcceder, error } = usePasaporte()
 const desafio = computed(() => desafios[props.idEstacion])
-const completado = computed(() => !!desafio.value && insignias.value[props.idEstacion]?.desafioId === desafio.value.id)
+const completado = computed(() => tieneInsignia(props.idEstacion, desafio.value?.id, insignias.value))
 const opcion = ref('')
 const guardando = ref(false)
 const incorrecta = ref(false)

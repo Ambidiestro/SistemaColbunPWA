@@ -1,6 +1,10 @@
 type Insignias = Readonly<Record<string, { desafioId: string }>>
 const orden = [1, 2, 3, 4] as const
 
+export function tieneInsignia(id: number, desafioId: string | undefined, insignias: Insignias) {
+  return !!desafioId && insignias[id]?.desafioId === desafioId
+}
+
 export function obtenerSecuencia(insignias: Insignias = {}) {
   const completadas = orden.filter(id => typeof insignias[id]?.desafioId === 'string' && insignias[id]!.desafioId.trim().length > 0)
   const siguiente = orden.find(id => !completadas.includes(id)) ?? null

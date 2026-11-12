@@ -9,8 +9,7 @@ import { registerRoute, NavigationRoute } from 'workbox-routing'
 import { CacheFirst } from 'workbox-strategies'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import { RangeRequestsPlugin } from 'workbox-range-requests'
-
-const ASSET_ORIGIN = 'https://assets.ambidiestro.dev'
+import { CACHE_RECURSOS, esUrlRecurso } from '../shared/recursos.ts'
 
 clientsClaim()
 const manifiesto = self.__WB_MANIFEST
@@ -38,12 +37,9 @@ registerRoute(
 
 // Usar URLs inmutables con hash: /ar/estacion-1/modelo.<hash>.glb.
 registerRoute(
-  ({ url }) =>
-    url.origin === ASSET_ORIGIN
-    && url.pathname.startsWith('/ar/')
-    && /\.(glb|mind|webp|png|mp3)$/i.test(url.pathname),
+  ({ url }) => ['glb', 'mind', 'webp', 'png', 'mp3'].some(extension => esUrlRecurso(url, extension)),
   new CacheFirst({
-    cacheName: 'angostura-assets-v1',
+    cacheName: CACHE_RECURSOS,
     fetchOptions: { mode: 'cors', credentials: 'omit' },
     plugins: [
       new CacheableResponsePlugin({ statuses: [200] }),

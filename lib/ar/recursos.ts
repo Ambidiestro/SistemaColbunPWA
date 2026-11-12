@@ -1,17 +1,11 @@
-export function validarUrlAr(value: string, extension: 'glb' | 'mind') {
-  const url = new URL(value)
-  if (url.origin !== 'https://assets.ambidiestro.dev' || !url.pathname.startsWith('/ar/')
-    || !url.pathname.toLowerCase().endsWith(`.${extension}`)
-    || url.username || url.password || url.hash) {
-    throw new Error(`El archivo .${extension} debe estar en assets.ambidiestro.dev/ar/.`)
-  }
-  return url.href
-}
+import { validarUrlRecurso, CACHE_RECURSOS } from '../../shared/recursos.ts'
+import { buscarRecursoGuardado } from '../offline/almacenamiento.ts'
+
+export const validarUrlAr = (value: string, extension: 'glb' | 'mind') => validarUrlRecurso(value, extension)
 
 export async function leerRecursoAr(url: string, signal: AbortSignal) {
   signal.throwIfAborted()
-  const cache = await caches.open('angostura-assets-v1')
-  const response = await cache.match(url) ?? await fetch(url, {
+  const response = await buscarRecursoGuardado(url, CACHE_RECURSOS) ?? await fetch(url, {
     mode: 'cors', credentials: 'omit', redirect: 'error', signal
   })
   if (response.status !== 200) throw new Error(`No se pudo cargar el recurso (HTTP ${response.status}).`)

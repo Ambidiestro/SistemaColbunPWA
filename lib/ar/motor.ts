@@ -1,14 +1,13 @@
 import aframeUrl from 'aframe/dist/aframe-master.min.js?url'
 import mindarUrl from 'mind-ar/dist/mindar-image-aframe.prod.js?url'
-import { respuestaCompleta } from '../offline/almacenamiento'
+import { respuestaCompleta, buscarRecursoGuardado } from '../offline/almacenamiento'
 
 export const archivosMotorAr = [aframeUrl, mindarUrl] as const
 let carga: Promise<void> | undefined
 
 export async function verificarMotorAr() {
-  const cache = await caches.open('angostura-ar-runtime-v1')
   for (const url of archivosMotorAr) {
-    if (!respuestaCompleta(await cache.match(url))) return false
+    if (!await buscarRecursoGuardado(url, 'angostura-ar-runtime-v1')) return false
   }
   return true
 }
@@ -16,7 +15,7 @@ export async function verificarMotorAr() {
 export async function prepararMotorAr() {
   const cache = await caches.open('angostura-ar-runtime-v1')
   for (const url of archivosMotorAr) {
-    if (respuestaCompleta(await cache.match(url))) continue
+    if (await buscarRecursoGuardado(url, 'angostura-ar-runtime-v1')) continue
     const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(120_000) })
     if (!respuestaCompleta(response)) throw new Error('No se pudo descargar el motor AR.')
     await cache.put(url, response)

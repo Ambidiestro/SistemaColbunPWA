@@ -40,7 +40,7 @@ test('rechaza GLB inválidos, recursos externos y decodificadores no incluidos',
 
 test('lee un GLB guardado sin utilizar la red', async () => {
   const buffer = glb({ asset: { version: '2.0' } })
-  definir('caches', { open: async () => ({ match: async () => new Response(buffer) }) })
+  definir('caches', { match: async () => new Response(buffer) })
   const fetch = mock.method(globalThis, 'fetch', async () => {
     throw new Error('Sin conexión')
   })

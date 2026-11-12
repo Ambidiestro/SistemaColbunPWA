@@ -20,6 +20,9 @@ logs
 .DS_Store
 .fleet
 .idea
+tmp/pdfs
+tmp/ppt-revision
+output
 
 # Local env files
 .env

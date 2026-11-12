@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { obtenerSecuencia, puedeEntrar } from '../../shared/progreso.ts'
+import { obtenerSecuencia, puedeEntrar, tieneInsignia } from '../../shared/progreso.ts'
 
 const ganada = { desafioId: 'pregunta-resuelta-v1' }
+
+test('salir sin aviso exige la insignia del desafío actual, no una visita ni otra estación', () => {
+  assert.equal(tieneInsignia(1, ganada.desafioId, {}), false)
+  assert.equal(tieneInsignia(1, ganada.desafioId, { 2: ganada }), false)
+  assert.equal(tieneInsignia(1, 'pregunta-v2', { 1: ganada }), false)
+  assert.equal(tieneInsignia(1, undefined, { 1: ganada }), false)
+  assert.equal(tieneInsignia(1, ganada.desafioId, { 1: ganada }), true)
+})
 
 test('solo la siguiente pendiente está disponible; cuatro insignias habilitan todas', () => {
   const insignias: Record<string, { desafioId: string }> = {}

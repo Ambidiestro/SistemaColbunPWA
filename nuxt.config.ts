@@ -54,6 +54,7 @@ export default defineNuxtConfig({
       globPatterns: ['**/*.{js,css,html,json,webmanifest,png,svg,ico,wasm,woff2}'],
       globIgnores: [
         'admin/**', 'api/**', 'vendor/**', '**/*.map',
+        'images/quibar-v1.png', // Versión estática anterior; el visor usa el atlas de gestos.
         '**/aframe-master.min.*.js', '**/mindar-image-aframe.prod.*.js'
       ],
       // Límite por archivo; no sustituye la medición del peso inicial total.

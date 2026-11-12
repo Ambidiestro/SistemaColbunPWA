@@ -6,7 +6,7 @@ const originales = new Map(['navigator', 'caches', 'location'].map(key => [key, 
 function entorno(disponible: number) {
   for (const [key, value] of Object.entries({
     navigator: { storage: { estimate: async () => ({ quota: disponible, usage: 0 }) } },
-    caches: { open: async () => ({ match: async () => undefined }) },
+    caches: { match: async () => undefined },
     location: { origin: 'https://web2.ambidiestro.dev' }
   })) Object.defineProperty(globalThis, key, { value, configurable: true })
 }
@@ -16,6 +16,18 @@ afterEach(() => {
     if (descriptor) Object.defineProperty(globalThis, key, descriptor)
     else Reflect.deleteProperty(globalThis, key)
   }
+})
+
+test('si los recursos ya están guardados no consulta HEAD ni necesita conexión', async () => {
+  entorno(100_000_000)
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: {
+    match: async () => new Response(new Uint8Array([1, 2]), { headers: { 'content-type': 'application/octet-stream' } })
+  } })
+  const fetch = mock.method(globalThis, 'fetch', async () => {
+    throw new Error('Sin conexión')
+  })
+  assert.equal((await comprobarEspacio([recurso])).necesario, 0)
+  assert.equal(fetch.mock.callCount(), 0)
 })
 const recurso = { url: 'https://assets.ambidiestro.dev/ar/pez.glb', cache: 'angostura-assets-v1' }
 

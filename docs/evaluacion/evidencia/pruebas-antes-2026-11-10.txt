@@ -1,0 +1,101 @@
+✔ gira con un dedo, pellizca con dos y limpia capturas/listeners al salir (6.8237ms)
+✔ Quibar gesticula solo durante reproducción y respeta pausa/movimiento reducido (2.5706ms)
+✔ el relato usa el tiempo absoluto del audio: pausa, búsqueda y repetición (0.3024ms)
+✔ el texto completo cruza la ventana aun con texto largo o pantalla pequeña (9.2125ms)
+✔ el catálogo separa los cuatro A4 y la presentación no añade campos a MySQL (4.0604ms)
+✔ setTime respeta segundos, permite volver tras el final y libera las acciones (5.0688ms)
+✔ GLB estático y hitos incompatibles no inventan una secuencia educativa (0.617ms)
+✔ encuadra modelos gigantes sin animaciones y limita gestos, incluso con target oculto (4.3141ms)
+✔ el encuadre excluye partes ocultas y restaura la jerarquía también ante un GLB vacío (1.75ms)
+✔ una etapa sin geometría recupera la pose anterior; la rotación y escala de marcador son configurables (1.9479ms)
+✔ elige el índice exacto y reserva la introducción para el inicio, sin repetirla en hitos sin audio (2.0665ms)
+✔ preparar offline sigue incluyendo la introducción y todos los hitos, no solo el activo (1.5286ms)
+✔ solo admite recursos del dominio, ruta y extensión autorizados (2.8907ms)
+✔ rechaza GLB inválidos, recursos externos y decodificadores no incluidos (1.5672ms)
+✔ lee un GLB guardado sin utilizar la red (60.4259ms)
+✔ apaga una cámara cuyo permiso llega después de salir del visor (1.4146ms)
+✔ apaga todos los tracks al salir y no solicita cámara si ya se canceló (1.1847ms)
+✔ estima una sola vez el modelo compartido y reserva margen (57.9777ms)
+✔ rechaza falta de espacio antes de descargar cuerpos (1.6177ms)
+✔ un target inexistente impide preparar el recorrido (1.3891ms)
+✔ no inventa un tamaño si HEAD no está soportado (4.4904ms)
+✔ acepta la aplicación solo cuando el SW confirma su precache completo (57.9754ms)
+✔ tener un SW activo no basta si falta parte de la aplicación (10.2307ms)
+✔ rechaza un origen sin contexto seguro (2.6349ms)
+✖ solo activa un catálogo con todos sus archivos y conserva la versión anterior al fallar (7.2577ms)
+✖ rechaza catálogo publicado incompleto, error HTTP y recursos parciales (63.7251ms)
+✔ descarga las cuatro estaciones y reutiliza los ocho archivos sin red (67.2398ms)
+✔ el paquete de Quibar exige audio completo y luego funciona sin red (4.054ms)
+✔ una guía no se aplica a otro GLB y rechaza URLs externas o etapas duplicadas (1.6374ms)
+✔ conserva una descarga parcial y reintenta solo lo pendiente (1.7724ms)
+✔ el catálogo con un pez compartido descarga cinco archivos únicos (2.5373ms)
+✔ rechaza respuestas parciales y páginas de error HTML (1.1507ms)
+✔ un fallo de cuota nunca marca archivos como disponibles (1.3743ms)
+✔ valida todo el catálogo antes de descargar y rechaza una lista vacía (0.6934ms)
+✔ salir sin aviso exige la insignia del desafío actual, no una visita ni otra estación (1.86ms)
+✔ solo la siguiente pendiente está disponible; cuatro insignias habilitan todas (6.4405ms)
+✔ insignias antiguas se conservan; huecos, valores vacíos e IDs extra no permiten saltar (0.3447ms)
+✔ persiste UUID, visita y trivia; redetectar no duplica eventos (36.8504ms)
+✔ escrituras simultáneas en navegación libre conservan ambas estaciones (3.7515ms)
+✔ fallo al encolar revierte también el progreso (3.6247ms)
+✔ reiniciar cambia la identidad local en la próxima interacción y conserva la cola (4.6946ms)
+✔ reintenta sin perder IDs y nunca transmite el UUID del visitante (34.6852ms)
+✔ servidor 503 mantiene los eventos para el siguiente intento (5.3958ms)
+✔ confirmación inválida no elimina ningún evento (1.4965ms)
+✔ envía lotes de hasta 50 y evita sincronizaciones simultáneas en la pestaña (12.9709ms)
+✔ contrato del servidor excluye UUID, demografía, texto libre y estaciones inválidas (1.0476ms)
+✔ trivia exige visita, valida la opción, permite reintento y otorga una sola insignia (3.5358ms)
+✔ una cola fallida revierte también la insignia; el pasaporte antiguo conserva visitas (1.6699ms)
+✔ la secuencia exige aciertos persistidos y no genera eventos por saltos bloqueados (4.7482ms)
+✔ manifest instalable referencia PNG reales con dimensiones correctas (46.6732ms)
+✔ CMS rechaza campos adicionales, versiones obsoletas y recursos fuera de R2/ar (3.6699ms)
+✔ una publicación parcial conserva URLs y evita sobrescribir una edición concurrente (2.4446ms)
+✔ paginación rechaza arrays, inyección, tamaños excesivos y valores no enteros (4.8553ms)
+✔ resumen cuenta todo el conjunto, pagina filas y distingue visitas de trivias (31.1177ms)
+✔ base vacía y empates no inventan una estación ganadora (0.8092ms)
+✔ seed llena una tabla vacía una vez y preserva nombres/URLs editados (0.6699ms)
+✔ seed tampoco completa ni modifica un catálogo parcial existente (0.3919ms)
+✔ scrypt verifica, usa sal aleatoria y rechaza entradas inválidas (1428.2128ms)
+✔ sesiones expiran, se revocan y no sobreviven a rotación de contraseña (0.3717ms)
+✔ limita intentos y verificaciones de contraseña concurrentes (0.1816ms)
+✔ demografía admite únicamente grupos conocidos y rechaza identificadores o fecha del cliente (1.0623ms)
+✔ rangos de la interfaz coinciden exactamente con el ENUM de Prisma (0.934ms)
+✔ el día se asigna en Chile sin almacenar la hora recibida (24.1797ms)
+ℹ tests 63
+ℹ suites 0
+ℹ pass 61
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2426.4814
+
+✖ failing tests:
+
+test at tests\offline\catalogo.test.ts:34:1
+✖ solo activa un catálogo con todos sus archivos y conserva la versión anterior al fallar (7.2577ms)
+  Error: Solo puede haber una narración de Quibar por etapa o introducción.
+      at file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/shared/narraciones.ts:77:34
+      at Array.map (<anonymous>)
+      at narracionesDeEstacion (file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/shared/narraciones.ts:67:91)
+      at recursosDeEstacion (file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/shared/narraciones.ts:95:8)
+      at file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/tests/offline/catalogo.test.ts:29:43
+      at Array.flatMap (<anonymous>)
+      at recursos (file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/tests/offline/catalogo.test.ts:29:30)
+      at TestContext.<anonymous> (file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/tests/offline/catalogo.test.ts:36:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at tests\offline\catalogo.test.ts:51:1
+✖ rechaza catálogo publicado incompleto, error HTTP y recursos parciales (63.7251ms)
+  Error: Solo puede haber una narración de Quibar por etapa o introducción.
+      at file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/shared/narraciones.ts:77:34
+      at Array.map (<anonymous>)
+      at narracionesDeEstacion (file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/shared/narraciones.ts:67:91)
+      at recursosDeEstacion (file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/shared/narraciones.ts:95:8)
+      at file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/tests/offline/catalogo.test.ts:29:43
+      at Array.flatMap (<anonymous>)
+      at recursos (file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/tests/offline/catalogo.test.ts:29:30)
+      at TestContext.<anonymous> (file:///C:/Users/manto/Desktop/Sistema%20PWA%20Angostura%20Colb%C3%BAn/tests/offline/catalogo.test.ts:56:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

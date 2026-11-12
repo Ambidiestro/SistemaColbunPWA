@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { duracionLectura, posicionLectura, progresoLectura } from '../../lib/ar/lectura.ts'
+import { duracionLectura, posicionLectura, progresoLectura, fotogramaQuibar } from '../../lib/ar/lectura.ts'
+
+test('Quibar gesticula solo durante reproducción y respeta pausa/movimiento reducido', () => {
+  const frames = new Set(Array.from({ length: 60 }, (_, i) => fotogramaQuibar(i / 12, true)))
+  assert.deepEqual([...frames].sort(), [0, 1, 2, 3])
+  for (const tiempo of [0.2, 1.6, 4.7, Infinity, NaN]) {
+    assert.equal(fotogramaQuibar(tiempo, false), 0)
+    assert.equal(fotogramaQuibar(tiempo, true, true), 0)
+  }
+  assert.equal(fotogramaQuibar(0.2, true), fotogramaQuibar(0.2, true))
+})
 
 test('el relato usa el tiempo absoluto del audio: pausa, búsqueda y repetición', () => {
   const pausa = progresoLectura(12, 40)

@@ -6,6 +6,18 @@ export function respuestaCompleta(response: Response | undefined) {
     && !/text\/html|application\/(?:json|xml)/i.test(response.headers.get('content-type') ?? '')
 }
 
+// Coincidencia exacta: no se ignoran versiones ni se sustituyen dominios.
+// Recupera recursos de cachés anteriores y los deja disponibles para Workbox.
+export async function buscarRecursoGuardado(url: string, nombreCache: string) {
+  const actual = await caches.match(url, { cacheName: nombreCache })
+  if (respuestaCompleta(actual)) return actual
+  const anterior = await caches.match(url)
+  if (!respuestaCompleta(anterior)) return undefined
+  const destino = await caches.open(nombreCache)
+  await destino.put(url, anterior!.clone())
+  return anterior
+}
+
 export async function comprobarEspacio(recursos: readonly RecursoOffline[]) {
   const estimacion = await navigator.storage?.estimate?.().catch(() => undefined)
   const disponible = estimacion?.quota !== undefined && estimacion.usage !== undefined
@@ -17,8 +29,7 @@ export async function comprobarEspacio(recursos: readonly RecursoOffline[]) {
   // El pez compartido cuenta una sola vez en la estimación y en Cache Storage.
   const unicos = new Map(recursos.map(r => [r.url, r]))
   for (const recurso of unicos.values()) {
-    const cache = await caches.open(recurso.cache)
-    if (respuestaCompleta(await cache.match(recurso.url))) continue
+    if (await buscarRecursoGuardado(recurso.url, recurso.cache)) continue
     faltantes++
     const response = await fetch(recurso.url, {
       method: 'HEAD', mode: 'cors', credentials: 'omit', redirect: 'error',

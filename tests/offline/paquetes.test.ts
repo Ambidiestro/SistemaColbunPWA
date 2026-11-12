@@ -1,7 +1,10 @@
+import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import { usePaquetesOffline } from '../../lib/offline/paquetes.ts'
-import { narracionesDeEstacion } from '../../shared/narraciones.ts'
+import { narracionesDeEstacion, recursosDeEstacion } from '../../shared/narraciones.ts'
+import { obtenerCatalogoPublicado, activarCatalogo, leerCatalogoLocal } from '../../lib/offline/catalogo.ts'
+import { estaciones as iniciales } from '../../shared/estaciones.ts'
 
 const estaciones = [1, 2, 3, 4].map(id => ({
   id,
@@ -17,6 +20,8 @@ const narracion = {
   urlAudio: 'https://assets.ambidiestro.dev/ar/audio/quibar-e1-intro-v1.mp3'
 }
 const almacen = new Map<string, Response>()
+const anteriores = new Map<string, Response>()
+const catalogo = new Map<string, Response>()
 const originales = new Map(['window', 'isSecureContext', 'caches'].map(key => [
   key, Object.getOwnPropertyDescriptor(globalThis, key)
 ]))
@@ -31,15 +36,79 @@ const cache = {
 
 beforeEach(() => {
   almacen.clear()
+  anteriores.clear()
+  catalogo.clear()
   for (const [key, value] of Object.entries({
     window: {}, isSecureContext: true,
-    caches: { open: async (name: string) => {
+    caches: { match: async (url: string, options?: CacheQueryOptions & { cacheName?: string }) => {
+      const respuesta = options?.cacheName ? almacen.get(url) : (almacen.get(url) ?? anteriores.get(url))
+      return respuesta?.clone()
+    }, open: async (name: string) => {
+      if (name === 'angostura-catalogo-v1') return {
+        match: async (url: string) => catalogo.get(url)?.clone(),
+        put: async (url: string, response: Response) => { catalogo.set(url, response.clone()) }
+      }
       assert.equal(name, 'angostura-assets-v1')
       return cache
     } }
   })) {
     Object.defineProperty(globalThis, key, { configurable: true, value })
   }
+})
+
+async function leerDescarga(id: number) {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('angostura-descargas-v1', 1)
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  try {
+    return await new Promise<{ estado: string, urls: string[] }>((resolve, reject) => {
+      const request = db.transaction('estaciones').objectStore('estaciones').get(id)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+  } finally { db.close() }
+}
+
+test('MySQL apagado: usa las URLs estáticas, recupera caché anterior y persiste Descargada sin descargar', async () => {
+  const audio = { ...narracion, urlGlb: iniciales[0]!.urlGlb, urlAudio: 'https://ambidiestro.dev/ar/audio/introduccion-v2.mp3' }
+  for (const estacion of iniciales) {
+    for (const recurso of recursosDeEstacion(estacion, [audio])) anteriores.set(recurso.url, binario())
+  }
+  const request = mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(url, '/api/estaciones')
+    return new Response(null, { status: 503 })
+  })
+  const fuente = await obtenerCatalogoPublicado()
+  assert.deepEqual(fuente, iniciales)
+  const paquetes = usePaquetesOffline([audio])
+  assert.equal(await paquetes.verificar(fuente), true)
+  assert.equal(paquetes.listo.value, true)
+  assert.equal(request.mock.callCount(), 1)
+  assert.equal(almacen.size, 9)
+  assert.deepEqual((await leerDescarga(1)).urls, [iniciales[0]!.urlGlb, iniciales[0]!.urlMind, audio.urlAudio])
+  for (const estacion of iniciales) assert.equal((await leerDescarga(estacion.id)).estado, 'descargada')
+
+  almacen.delete(audio.urlAudio)
+  anteriores.delete(audio.urlAudio)
+  assert.equal(await paquetes.verificar(fuente), false)
+  assert.equal(paquetes.listo.value, false)
+  assert.equal((await leerDescarga(1)).estado, 'pendiente')
+  assert.equal((await leerDescarga(2)).estado, 'descargada')
+})
+
+test('el catálogo estático recuperado queda activo para abrir el visor sin consultar MySQL', async () => {
+  for (const estacion of iniciales) for (const recurso of recursosDeEstacion(estacion)) almacen.set(recurso.url, binario())
+  const request = mock.method(globalThis, 'fetch', async () => {
+    throw new TypeError('Failed to fetch')
+  })
+  const fuente = await obtenerCatalogoPublicado()
+  const paquetes = usePaquetesOffline()
+  assert.equal(await paquetes.verificar(fuente), true)
+  await activarCatalogo(fuente)
+  assert.deepEqual(await leerCatalogoLocal(), iniciales)
+  assert.equal(request.mock.callCount(), 1)
 })
 
 afterEach(() => {

@@ -18,9 +18,11 @@ export function useRecorridoOffline(fuente: MaybeRefOrGetter<readonly EstacionDe
     await verificarAplicacionOffline()
     const archivos = await paquetes.verificar(catalogo)
     const motor = await verificarMotorAr()
-    if (!archivos || !motor) {
-      throw new Error(paquetes.error.value || 'Faltan archivos del recorrido o del motor AR. Prepáralos con conexión antes de comenzar.')
+    if (!archivos) {
+      const faltantes = paquetes.archivos.value.filter(a => !['existente', 'guardado'].includes(a.estado))
+      throw new Error(paquetes.error.value || `Faltan ${faltantes.length} archivos: ${faltantes.map(a => new URL(a.url).pathname).join(', ')}.`)
     }
+    if (!motor) throw new Error('Faltan archivos del motor AR de esta versión. Prepara el recorrido con conexión.')
     listo.value = true
     fase.value = 'Recorrido disponible sin conexión'
   }

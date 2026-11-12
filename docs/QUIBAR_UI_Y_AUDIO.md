@@ -1,11 +1,12 @@
-# Quibar y visor móvil · 06-11-2026
+# Quibar y visor móvil · 07-11-2026
 
 ## Cambios
 
-- Avatar 2D ilustrado basado en la fotografía de Quibar. Archivo transparente `public/images/quibar-v1.png` (1,27 MiB), dentro del precache de la PWA. No requiere GLB ni servicio de IA en el teléfono.
+- Avatar 2D con cuatro poses en `public/images/quibar-gestos-v1.png` (1,84 MiB), dentro del precache de la PWA. La imagen estática anterior se conserva, excluida del precache. No requiere GLB ni servicio de IA en el teléfono. [Gestos y aviso de salida](./QUIBAR_GESTOS_Y_SALIDA.md).
 - Barra inferior: flechas de etapa y **Quibar / Menú / Salir**. Menú desplegable con Girar/Mover, Restablecer vista, Responder desafío y Reiniciar cámara. Se quitaron −/+; se mantiene el zoom con pellizco/rueda.
-- Diálogo con texto ascendente inclinado, pausa, repetición y alternativa Texto fijo. No reproduce sonido ni mueve texto automáticamente. La preferencia de movimiento reducido selecciona lectura fija.
-- El desplazamiento sigue `currentTime / duration`, también al pausar o buscar. Es sincronización del relato completo, **no alineación palabra por palabra**. Detiene la voz al cambiar de etapa, cerrar, salir o abrir el desafío; pausa al ocultarse la página. Texto fijo no necesita animación por fotogramas.
+- Quibar y la burbuja se disponen horizontalmente. El texto es blanco, plano y queda dentro de una ventana `h-14 overflow-hidden`; se eliminaron inclinación, perspectiva y lectura amarilla. El teleprompter usa `timeupdate` y actualiza con `requestAnimationFrame` durante la reproducción, conservando la última línea al finalizar.
+- Al entrar o cambiar de etapa, se detiene el relato anterior y se intenta reproducir el nuevo automáticamente. Un bloqueo del navegador muestra **Escuchar**, sin reintentos en bucle. Menú, cerrar, salir o abrir el desafío detienen el audio; ocultar la página lo pausa. Los gestos son ilustrados, **no sincronización fonética**.
+- El control Volumen (0–1, paso 0,1) escribe `audio.volume` y recibe cambios con `volumechange`. Si el navegador reserva el volumen al sistema, se informa que deben usarse los botones del teléfono. No se puede forzar una autorización de autoplay ni el volumen del sistema desde JavaScript.
 - Quibar aparece tras detectar el target en cualquiera de las cuatro estaciones. Sin narración configurada muestra instrucciones de uso; no simula voz ni añade información científica provisional.
 
 ## Tus MP3
@@ -25,16 +26,16 @@ Object.freeze({
 })
 ```
 
-Omitir `etapa` ofrece la introducción; `etapa: 0` es la primera explicación, `etapa: 1` la segunda. La explicación de una etapa sustituye la introducción cuando existe. El GLB debe coincidir exactamente para que un catálogo offline antiguo no reproduzca un guion equivocado. El CMS actual no edita audio ni guiones.
+Omitir `etapa` ofrece la introducción en el índice 0; `etapa: 0` es la primera explicación, `etapa: 1` la segunda. Un hito exacto tiene prioridad sobre la introducción. Las etapas posteriores sin relato no repiten la introducción. Son índices del visor, no segundos de Blender. El GLB debe coincidir exactamente para que un catálogo offline antiguo no reproduzca un guion equivocado. El CMS actual no edita audio ni guiones. Las tres introducciones registradas por el usuario se conservan; falta añadir las entradas y audios de hitos.
 
 4. Despliega y acepta la actualización de la PWA fuera del visor. **Preparar todo el recorrido** guarda los audios configurados. No sobrescribas un MP3 publicado: usa `v2` y actualiza su URL para evitar que CacheFirst conserve el anterior.
-5. Prueba los MP3 reales en Android e iPhone: modo avión, pausa/búsqueda, cerrar guía, cambiar hito, abrir desafío y bloquear la pantalla. Esta entrega no contiene tus grabaciones.
+5. Prueba los MP3 reales en Android e iPhone: modo avión, pausa/repetición, volumen, cerrar guía, cambiar hito, abrir desafío y bloquear la pantalla. Esta entrega no publica grabaciones.
 
 ## Comprobación
 
 La vista de prueba usa componentes reales con estado de estación simulado, sin cámara/BD. No sustituye pruebas del visor y audio en teléfonos físicos. Resultados finales en ESTADO_PROYECTO.md.
 
-Referencias: [diálogo modal nativo](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal), [movimiento reducido](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion).
+Referencias: [autoplay](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay), [play y NotAllowedError](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/play), [volumen y compatibilidad](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/volume).
 
 ## Imagen generada
 

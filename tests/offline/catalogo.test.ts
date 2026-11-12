@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import { activarCatalogo, leerCatalogoLocal, obtenerCatalogoPublicado } from '../../lib/offline/catalogo.ts'
 import { estaciones } from '../../shared/estaciones.ts'
+import { recursosDeEstacion } from '../../shared/narraciones.ts'
 
 const almacenes = new Map<string, Map<string, Response>>()
 const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'caches')
@@ -17,7 +18,13 @@ const abrir = (nombre: string) => {
 }
 beforeEach(() => {
   almacenes.clear()
-  Object.defineProperty(globalThis, 'caches', { configurable: true, value: { open: async (name: string) => abrir(name) } })
+  Object.defineProperty(globalThis, 'caches', { configurable: true, value: {
+    open: async (name: string) => abrir(name),
+    match: async (key: string, options?: { cacheName?: string }) => {
+      if (options?.cacheName) return almacenes.get(options.cacheName)?.get(key)?.clone()
+      for (const almacen of almacenes.values()) if (almacen.has(key)) return almacen.get(key)!.clone()
+    }
+  } })
 })
 afterEach(() => {
   mock.restoreAll()
@@ -25,7 +32,7 @@ afterEach(() => {
   else Reflect.deleteProperty(globalThis, 'caches')
 })
 async function recursos(catalogo = estaciones) {
-  for (const url of catalogo.flatMap(e => [e.urlGlb, e.urlMind])) {
+  for (const url of catalogo.flatMap(e => recursosDeEstacion(e).map(r => r.url))) {
     await abrir('angostura-assets-v1').put(url, new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'application/octet-stream' } }))
   }
 }
@@ -43,17 +50,37 @@ test('solo activa un catálogo con todos sus archivos y conserva la versión ant
     throw new Error('Modo avión')
   })
   assert.deepEqual(await leerCatalogoLocal(), siguiente)
-  await assert.rejects(obtenerCatalogoPublicado())
+  assert.deepEqual(await obtenerCatalogoPublicado(), estaciones)
   assert.deepEqual(await leerCatalogoLocal(), siguiente)
 })
 
-test('rechaza catálogo publicado incompleto, error HTTP y recursos parciales', async () => {
+test('un catálogo publicado incompleto o HTTP fallido usa el estático; recursos parciales impiden activarlo', async () => {
   const fetch = mock.method(globalThis, 'fetch', async () => Response.json(estaciones.slice(1)))
-  await assert.rejects(obtenerCatalogoPublicado())
+  assert.deepEqual(await obtenerCatalogoPublicado(), estaciones)
   fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }))
-  await assert.rejects(obtenerCatalogoPublicado())
+  assert.deepEqual(await obtenerCatalogoPublicado(), estaciones)
   await recursos()
   await abrir('angostura-assets-v1').put(estaciones[0]!.urlGlb, new Response('parcial', { status: 206 }))
   await assert.rejects(activarCatalogo(estaciones))
   assert.equal(almacenes.get('angostura-catalogo-v1')?.size ?? 0, 0)
+})
+
+test('un timeout de API vuelve al catálogo estático aunque exista una publicación local distinta', async () => {
+  const anterior = estaciones.map(e => ({ ...e, nombre: `Publicado ${e.id}` }))
+  await abrir('angostura-catalogo-v1').put('/__catalogo/actual', Response.json(anterior))
+  mock.method(AbortSignal, 'timeout', (ms: number) => {
+    assert.equal(ms, 3000)
+    return AbortSignal.abort(new DOMException('Timeout', 'TimeoutError'))
+  })
+  mock.method(globalThis, 'fetch', async (_url, options) => {
+    options?.signal?.throwIfAborted()
+    throw new Error('El timeout debe cancelar la petición')
+  })
+  assert.deepEqual(await obtenerCatalogoPublicado(), estaciones)
+  assert.deepEqual(await leerCatalogoLocal(), anterior)
+})
+
+test('un catálogo local corrupto utiliza las cuatro estaciones estáticas', async () => {
+  await abrir('angostura-catalogo-v1').put('/__catalogo/actual', new Response('json roto'))
+  assert.deepEqual(await leerCatalogoLocal(), estaciones)
 })

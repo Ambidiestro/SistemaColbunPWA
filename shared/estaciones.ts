@@ -5,28 +5,28 @@ export const estaciones = Object.freeze([
     id: 1,
     nombre: 'Estación 1: Ciclo del Agua',
     versionContenido: 1,
-    urlGlb: 'https://assets.ambidiestro.dev/ar/pez_secuencia_educativa.glb',
+    urlGlb: 'https://assets.ambidiestro.dev/ar/Ciclo_del_agua_E1.glb',
     urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion1.mind'
   }),
   Object.freeze({
     id: 2,
     nombre: 'Estación 2: Agua, Origen de la Vida',
     versionContenido: 1,
-    urlGlb: 'https://assets.ambidiestro.dev/ar/estacion2_evolucion.glb',
+    urlGlb: 'https://assets.ambidiestro.dev/ar/Estacion_evolutiva_E2.glb',
     urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion2.mind'
   }),
   Object.freeze({
     id: 3,
     nombre: 'Estación 3: Los Peces',
     versionContenido: 1,
-    urlGlb: 'https://assets.ambidiestro.dev/ar/pez_secuencia_educativa.glb',
+    urlGlb: 'https://assets.ambidiestro.dev/ar/Pez_E3.glb',
     urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion3.mind'
   }),
   Object.freeze({
     id: 4,
     nombre: 'Estación 4: Los Peces de la Cuenca del BioBío',
     versionContenido: 1,
-    urlGlb: 'https://assets.ambidiestro.dev/ar/pez_secuencia_educativa.glb',
+    urlGlb: 'https://assets.ambidiestro.dev/ar/Peces_E4.glb',
     urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion4.mind'
   })
 ])
@@ -40,6 +40,17 @@ export type PresentacionAr = Readonly<{
   clips?: readonly string[] // Sin selección explícita se usa el primer clip del GLB.
   recursoProvisional?: string
 }>
+
+const etapasCicloAgua = Object.freeze([
+  { nombre: 'Vista general', segundo: 0 },
+  { nombre: 'Evaporación', segundo: 4 },
+  { nombre: 'Condensación', segundo: 14 },
+  { nombre: 'Lluvia', segundo: 24 },
+  { nombre: 'Granizo y escorrentía', segundo: 34 },
+  { nombre: 'Infiltración', segundo: 49 },
+  { nombre: 'Aporte subterráneo', segundo: 56 },
+  { nombre: 'Repaso', segundo: 68 }
+].map(etapa => Object.freeze(etapa)))
 
 const etapasPez = Object.freeze([
   { nombre: 'Pez solo', segundo: 15 },
@@ -63,6 +74,18 @@ const etapasEvolucion = Object.freeze([
   { nombre: 'Cenozoico: Era de los Mamíferos y el Hombre', segundo: 225 }
 ].map(etapa => Object.freeze(etapa)))
 
+const etapasPeces = Object.freeze([
+  { nombre: 'Bagrecito', segundo: 0 },
+  { nombre: 'Pejerrey Chileno', segundo: 10 },
+  { nombre: 'Perca Trucha', segundo: 20 },
+  { nombre: 'Puye Chico', segundo: 30 },
+  { nombre: 'Tollo de Agua Dulce', segundo: 40 },
+  { nombre: 'Trucha Arcoíris', segundo: 50 },
+  { nombre: 'Bagre Chico', segundo: 60 },
+  { nombre: 'Carmelita de Concepción', segundo: 70 },
+  { nombre: 'Trucha Fario', segundo: 80 },
+].map(etapa => Object.freeze(etapa)))
+
 const presentacion = (opciones: Partial<PresentacionAr> = {}): PresentacionAr => Object.freeze({
   anclaje: 'camara',
   escala: 1,
@@ -76,15 +99,19 @@ const presentacion = (opciones: Partial<PresentacionAr> = {}): PresentacionAr =>
 // El modo cámara conserva la exploración estable del prototipo tras reconocer el A4.
 // Para seguir físicamente el target usar 'marcador' y calibrar su orientación en terreno.
 export const presentaciones: Readonly<Record<number, PresentacionAr>> = Object.freeze({
-  1: presentacion({ recursoProvisional: estaciones[0]!.urlGlb }),
+  1: presentacion({ etapas: etapasCicloAgua }),
 
   2: presentacion({
     etapas: etapasEvolucion,
-    anclaje: 'camara', // Exploración frente a la cámara; no está anclado al suelo.
+    anclaje: 'marcador', // Exploración frente a la cámara; no está anclado al suelo.
     rotacion: [45, 0, 0], // Inclinación del modelo en X; Y permanece en 0°.
     escala: 1.2
   }),
 
   3: presentacion({ etapas: etapasPez }),
-  4: presentacion({ recursoProvisional: estaciones[3]!.urlGlb })
+  4: presentacion({ etapas: etapasPeces })
 })
+
+//ejemplo recurso provicional 
+  // 4: presentacion({ recursoProvisional: estaciones[3]!.urlGlb })
+

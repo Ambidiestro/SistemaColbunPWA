@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { Estacion } from '~~/shared/catalogo'
+import { desafios } from '~~/shared/desafios'
+import { tieneInsignia } from '~~/shared/progreso'
 
 definePageMeta({ key: route => route.fullPath })
 const route = useRoute()
@@ -12,7 +14,9 @@ const { ocupado, listo, error, verificar } = useRecorridoOffline(() => [estacion
 const comprobado = ref(false)
 const sinConexion = ref(false)
 const eventos = new AbortController()
-const { guardarProgreso, error: errorProgreso } = usePasaporte()
+const { guardarProgreso, insignias, estacionesVisitadas, error: errorProgreso } = usePasaporte()
+const salida = ref<{ solicitar: () => void }>()
+const completado = computed(() => tieneInsignia(estacion.value.id, desafios[estacion.value.id]?.id, insignias.value))
 const detectada = ref(false)
 const mostrandoDesafio = ref(false)
 let registrando = false
@@ -49,7 +53,7 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
       :url-glb="estacion.urlGlb"
       :url-mind="estacion.urlMind"
       @detectado="marcarVisita"
-      @salir="navigateTo('/')"
+      @salir="salida?.solicitar()"
     >
       <template #acciones>
         <UButton
@@ -113,5 +117,13 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
         </div>
       </template>
     </UContainer>
+    <SalidaEstacion
+      ref="salida"
+      :completado="completado"
+      :puede-responder="estacionesVisitadas.includes(estacion.id)"
+      :estacion="estacion.id"
+      @desafio="mostrandoDesafio = true"
+      @salir="navigateTo('/')"
+    />
   </div>
 </template>

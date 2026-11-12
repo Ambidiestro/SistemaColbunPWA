@@ -14,6 +14,8 @@ const props = defineProps<{
 const modoGesto = defineModel<'girar' | 'mover'>('modoGesto', { required: true })
 const emit = defineEmits<{ etapa: [paso: -1 | 1], restablecer: [], iniciar: [], salir: [] }>()
 const menu = ref<HTMLDetailsElement>()
+const menuAbierto = ref(false)
+const guia = ref<{ cerrar: () => void }>()
 const resumen = ref<HTMLElement>()
 const eventos = new AbortController()
 
@@ -25,6 +27,11 @@ function cerrarMenu(foco = false) {
 function reiniciar() {
   cerrarMenu()
   emit('iniciar')
+}
+function solicitarSalida() {
+  cerrarMenu()
+  guia.value?.cerrar()
+  emit('salir')
 }
 watch(() => props.detectado, () => cerrarMenu())
 onMounted(() => {
@@ -76,9 +83,11 @@ onBeforeUnmount(() => eventos.abort())
     <div class="flex items-center gap-2">
       <GuiaQuibar
         v-if="detectado"
+        ref="guia"
         :id-estacion="idEstacion"
         :url-glb="urlGlb"
         :etapa="etapaActual"
+        :oculto="menuAbierto"
       />
       <UButton
         v-else
@@ -92,6 +101,7 @@ onBeforeUnmount(() => eventos.abort())
       <details
         v-if="detectado"
         ref="menu"
+        @toggle="menuAbierto = !!menu?.open"
       >
         <summary
           ref="resumen"
@@ -168,7 +178,7 @@ onBeforeUnmount(() => eventos.abort())
         color="neutral"
         variant="soft"
         class="min-h-12 justify-center rounded-xl px-3"
-        @click="emit('salir')"
+        @click="solicitarSalida"
       >
         Salir
       </UButton>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { obtenerCatalogoPublicado } from '~~/lib/offline/catalogo'
 import type { Estacion } from '~~/shared/catalogo'
+import { estaciones as estacionesEstaticas } from '~~/shared/estaciones'
 
 useSeoMeta({ title: 'Preparar recorrido | Angostura AR' })
 const { estaciones, cargar, activar, error: errorCatalogo } = useCatalogo()
@@ -13,21 +14,34 @@ const { archivos, progreso, ocupado, listo, error, fase, espacio, persistente, v
 const trabajando = computed(() => consultando.value || ocupado.value)
 const filas = computed(() => seleccionado.value.map((estacion) => {
   const recursos = archivos.value.filter(a => a.estacionId === estacion.id)
-  const guardada = recursos.length === 2 && recursos.every(a => ['guardado', 'existente'].includes(a.estado))
+  const guardada = recursos.length > 0 && recursos.every(a => ['guardado', 'existente'].includes(a.estado))
   return {
     ...estacion,
     estado: recursos.some(a => a.estado === 'descargando')
       ? 'Descargando'
-      : guardada ? 'Guardado offline' : 'Pendiente',
+      : guardada ? 'Descargada' : 'Pendiente',
     error: recursos.find(a => a.error)?.error
   }
 }))
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
 async function revisar() {
   if (trabajando.value) return
+  aviso.value = ''
   candidato.value = undefined
   await cargar()
-  await verificar()
+  if (await verificar()) return
+  // Un catálogo previamente publicado puede apuntar a recursos que ya cambiaron.
+  // Verifica el estático sin consultar MySQL y úsalo también al abrir el visor.
+  if (JSON.stringify(estaciones.value) === JSON.stringify(estacionesEstaticas)) return
+  candidato.value = estacionesEstaticas.map(estacion => ({ ...estacion }))
+  if (await verificar()) {
+    try {
+      await activar(candidato.value)
+      candidato.value = undefined
+    } catch (causa) {
+      aviso.value = causa instanceof Error ? causa.message : 'No se pudo activar el recorrido local.'
+    }
+  }
 }
 async function actualizar() {
   if (trabajando.value) return
@@ -35,14 +49,13 @@ async function actualizar() {
   aviso.value = ''
   try {
     candidato.value = await obtenerCatalogoPublicado()
-    if (await preparar()) {
+    // Una descarga ya guardada no necesita HEAD, GET ni MySQL para validarse.
+    if (await verificar() || await preparar()) {
       await activar(candidato.value)
       candidato.value = undefined
     }
   } catch (causa) {
     aviso.value = causa instanceof Error ? causa.message : 'No se pudo actualizar el recorrido.'
-    candidato.value = undefined
-    await verificar()
   } finally { consultando.value = false }
 }
 onMounted(revisar)
@@ -56,7 +69,7 @@ onMounted(revisar)
       </h1>
       <p>Descarga las cuatro estaciones con conexión antes de visitar el parque.</p>
       <p class="text-sm text-muted">
-        Preparar consulta las versiones publicadas. El recorrido anterior se conserva hasta completar la actualización.
+        Las descargas se comprueban en este dispositivo. Si el servidor no responde, se usa el catálogo incluido en la aplicación.
       </p>
     </div>
     <UAlert
@@ -86,7 +99,7 @@ onMounted(revisar)
             <span class="text-sm font-normal">· v{{ estacion.versionContenido }}</span>
           </h2>
           <UBadge
-            :color="estacion.estado === 'Guardado offline' ? 'success' : 'neutral'"
+            :color="estacion.estado === 'Descargada' ? 'success' : 'neutral'"
             variant="soft"
           >
             {{ estacion.estado }}
@@ -146,7 +159,7 @@ onMounted(revisar)
       <UButton
         class="min-h-11"
         :to="secuencia.siguiente ? `/estacion/${secuencia.siguiente}` : '/'"
-        :disabled="!listo || trabajando || !!candidato || !cargado"
+        :disabled="!listo || ocupado || !!candidato || !cargado"
       >
         {{ secuencia.siguiente ? `Continuar en la estación ${secuencia.siguiente}` : 'Elegir estación' }}
       </UButton>

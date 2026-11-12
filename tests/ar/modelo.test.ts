@@ -50,7 +50,7 @@ test('setTime respeta segundos, permite volver tras el final y libera las accion
 
 test('GLB estático y hitos incompatibles no inventan una secuencia educativa', () => {
   const modelo = new three.Group()
-  const estatico = crearSecuencia(three, modelo, presentaciones[1]!)
+  const estatico = crearSecuencia(three, modelo, { ...config, etapas: [] })
   assert.deepEqual(estatico.etapas, [])
   assert.equal(estatico.aviso, '')
   modelo.animations = [new three.AnimationClip('Breve', 2, [])]

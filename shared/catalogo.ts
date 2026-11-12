@@ -1,3 +1,5 @@
+import { validarUrlRecurso } from './recursos.ts'
+
 export interface Estacion {
   id: number
   nombre: string
@@ -28,12 +30,7 @@ function nombre(valor: unknown): string {
 
 export function validarUrlContenido(valor: unknown, extension: 'glb' | 'mind'): string {
   if (typeof valor !== 'string' || valor.length > 2048) throw new Error('URL inválida.')
-  const url = new URL(valor)
-  if (url.origin !== 'https://assets.ambidiestro.dev' || !url.pathname.startsWith('/ar/')
-    || !url.pathname.toLowerCase().endsWith(`.${extension}`) || url.username || url.password || url.search || url.hash) {
-    throw new Error(`Usa una URL HTTPS de assets.ambidiestro.dev/ar/ terminada en .${extension}, sin parámetros.`)
-  }
-  return url.href
+  return validarUrlRecurso(valor, extension)
 }
 
 export function validarCatalogo(datos: unknown): Estacion[] {
