@@ -34,6 +34,8 @@ export type ModeloAr = ObjetoAr & { animations?: ClipAr[] }
 type Accion = { clampWhenFinished: boolean, reset: () => Accion, play: () => Accion, setLoop: (modo: number, repeticiones: number) => Accion }
 type Mixer = {
   timeScale: number
+  time: number
+  update: (delta: number) => void
   clipAction: (clip: ClipAr) => Accion
   setTime: (segundos: number) => void
   stopAllAction: () => void
@@ -56,7 +58,9 @@ export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: Pres
     : disponibles.slice(0, 1)
   const seleccionInvalida = config.clips?.some(nombre => !clips.some(clip => clip.name === nombre))
   const duracion = Math.max(0, ...clips.map(clip => clip.duration))
-  const valida = !seleccionInvalida && config.etapas.every(etapa => Number.isFinite(etapa.segundo) && etapa.segundo >= 0 && etapa.segundo <= duracion)
+  const valida = !seleccionInvalida && config.etapas.every((etapa, i) => Number.isFinite(etapa.segundo)
+    && etapa.segundo >= 0 && etapa.segundo <= duracion
+    && (i === 0 || etapa.segundo > config.etapas[i - 1]!.segundo))
   const etapas: readonly EtapaAr[] = valida ? config.etapas : []
   const aviso = !valida ? 'Los hitos configurados no corresponden a las animaciones de este modelo. Revisa su configuración.' : ''
   const mixer = clips.length ? new three.AnimationMixer(modelo) : undefined
@@ -65,20 +69,53 @@ export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: Pres
     accion.clampWhenFinished = true
     return accion
   })
+  let reproduciendo = false
+  let tiempo = 0
+  const indice = () => Math.max(0, etapas.findLastIndex(etapa => etapa.segundo <= tiempo + 1e-8))
+  const estado = () => ({ tiempo, indice: indice(), reproduciendo, finalizado: tiempo >= duracion })
   const ir = (indice: number) => {
-    if (indice !== 0 && !etapas[indice]) return false
+    if (!Number.isInteger(indice) || indice < 0 || (indice !== 0 && !etapas[indice])) return false
     // Un clip que terminó queda pausado: reset permite buscar hacia atrás también.
     acciones.forEach(accion => accion.reset().play())
     if (mixer) {
       mixer.timeScale = 1
-      mixer.setTime(etapas[indice]?.segundo ?? 0)
+      tiempo = etapas[indice]?.segundo ?? 0
+      mixer.setTime(tiempo)
+      mixer.timeScale = reproduciendo ? 1 : 0
     }
     return true
   }
   ir(0)
   return {
-    etapas, aviso, ir,
+    etapas, aviso, ir, estado, duracion,
+    animable: !!mixer && valida,
+    reproducir(reiniciarAlFinal = true) {
+      if (!mixer || !valida) return false
+      if (tiempo >= duracion) {
+        if (!reiniciarAlFinal) return false
+        ir(0)
+      }
+      reproduciendo = true
+      mixer.timeScale = 1
+      return true
+    },
+    pausar() {
+      reproduciendo = false
+      if (mixer) mixer.timeScale = 0
+    },
+    avanzar(delta: number, limite = duracion) {
+      if (!mixer || !reproduciendo || !Number.isFinite(delta) || delta <= 0) return estado()
+      const destino = Math.min(duracion, tiempo + delta, Math.max(tiempo, limite))
+      mixer.update(destino - tiempo)
+      tiempo = Math.min(duracion, mixer.time)
+      if (tiempo >= duracion) {
+        reproduciendo = false
+        mixer.timeScale = 0
+      }
+      return estado()
+    },
     liberar() {
+      reproduciendo = false
       mixer?.stopAllAction()
       mixer?.uncacheRoot(modelo)
     }
@@ -131,7 +168,6 @@ export function crearPresentacion(three: MotorThree, modelo: ModeloAr, contenedo
     secuencia.liberar()
     throw error
   }
-  let indiceActual = 0
   let proyeccion: readonly number[] = []
   let fraccionAltura = 0.45
   let zoom = 1
@@ -156,6 +192,22 @@ export function crearPresentacion(three: MotorThree, modelo: ModeloAr, contenedo
   return {
     etapas: secuencia.etapas,
     aviso: secuencia.aviso,
+    duracion: secuencia.duracion,
+    animable: secuencia.animable,
+    estado: secuencia.estado,
+    reproducir: secuencia.reproducir,
+    pausar: secuencia.pausar,
+    avanzar(delta: number, limite?: number) {
+      const anterior = secuencia.estado().indice
+      const estado = secuencia.avanzar(delta, limite)
+      if (estado.indice !== anterior) {
+        try {
+          medida = medirModelo(three, orientacion)
+          ajustar()
+        } catch { /* Una transición puede ocultar toda la geometría: conservar encuadre. */ }
+      }
+      return estado
+    },
     resize(elementos: readonly number[], alturaDisponible = 0.45) {
       proyeccion = elementos
       fraccionAltura = Math.max(0.01, Math.min(1, alturaDisponible))
@@ -163,14 +215,14 @@ export function crearPresentacion(three: MotorThree, modelo: ModeloAr, contenedo
       posicionar()
     },
     ir(indice: number) {
+      const indiceAnterior = secuencia.estado().indice
       if (!secuencia.ir(indice)) return false
       try {
         medida = medirModelo(three, orientacion)
       } catch (error) {
-        secuencia.ir(indiceActual)
+        secuencia.ir(indiceAnterior)
         throw error
       }
-      indiceActual = indice
       ajustar()
       return true
     },

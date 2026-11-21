@@ -3,8 +3,10 @@ import type { TableColumn } from '@nuxt/ui'
 import type { FilaDemografica, ResumenMetricas } from '~~/shared/metricas'
 import { rangosEdad, sexos, comunas } from '~~/shared/demografia'
 
+const { t } = useIdioma()
+
 definePageMeta({ middleware: 'admin' })
-useSeoMeta({ title: 'Estadísticas | Angostura AR', robots: 'noindex, nofollow' })
+useSeoMeta({ title: () => t('Estadísticas | Angostura AR'), robots: 'noindex, nofollow' })
 const pagina = ref(1)
 const saliendo = ref(false)
 const errorSalida = ref('')
@@ -12,14 +14,14 @@ const { data, status, error, refresh, clear } = await useFetch<ResumenMetricas>(
   key: 'admin-metricas', query: { pagina, tamanoPagina: 20 }, server: false, cache: 'no-store', retry: 0
 })
 const etiqueta = (valor: string | null, lista: ReadonlyArray<{ value: string, label: string }>) =>
-  lista.find(e => e.value === (valor ?? ''))?.label ?? 'Sin clasificar'
-const columnas: TableColumn<FilaDemografica>[] = [
-  { accessorKey: 'id', header: 'Registro' },
-  { accessorKey: 'fecha', header: 'Día recibido' },
-  { accessorKey: 'rangoEdad', header: 'Rango de edad', cell: ({ row }) => etiqueta(row.original.rangoEdad, rangosEdad) },
-  { accessorKey: 'sexo', header: 'Sexo', cell: ({ row }) => etiqueta(row.original.sexo, sexos) },
-  { accessorKey: 'comuna', header: 'Comuna', cell: ({ row }) => etiqueta(row.original.comuna, comunas) }
-]
+  t(lista.find(e => e.value === (valor ?? ''))?.label ?? 'Sin clasificar')
+const columnas = computed<TableColumn<FilaDemografica>[]>(() => [
+  { accessorKey: 'id', header: t('Registro') },
+  { accessorKey: 'fecha', header: t('Día recibido') },
+  { accessorKey: 'rangoEdad', header: t('Rango de edad'), cell: ({ row }) => etiqueta(row.original.rangoEdad, rangosEdad) },
+  { accessorKey: 'sexo', header: t('Sexo'), cell: ({ row }) => etiqueta(row.original.sexo, sexos) },
+  { accessorKey: 'comuna', header: t('Comuna'), cell: ({ row }) => etiqueta(row.original.comuna, comunas) }
+])
 const desgloses = computed(() => data.value
   ? [
       { titulo: 'Rangos de edad', grupos: data.value.porRangoEdad },
@@ -52,10 +54,10 @@ async function salir() {
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <p class="font-semibold text-primary">
-          Administración
+          {{ t("Administración") }}
         </p>
         <h1 class="text-3xl font-bold">
-          Estadísticas del recorrido
+          {{ t("Estadísticas del recorrido") }}
         </h1>
       </div>
       <div class="flex gap-3">
@@ -64,7 +66,7 @@ async function salir() {
           class="min-h-11"
           :disabled="saliendo"
         >
-          Gestionar estaciones
+          {{ t("Gestionar estaciones") }}
         </UButton>
         <UButton
           class="min-h-11"
@@ -74,7 +76,7 @@ async function salir() {
           :disabled="saliendo"
           @click="refresh()"
         >
-          Actualizar
+          {{ t("Actualizar") }}
         </UButton>
         <UButton
           class="min-h-11"
@@ -82,57 +84,57 @@ async function salir() {
           :loading="saliendo"
           @click="salir"
         >
-          Cerrar sesión
+          {{ t("Cerrar sesión") }}
         </UButton>
       </div>
     </div>
-    <p>Acumulado de registros recibidos. Las respuestas y los eventos de visita no equivalen a personas únicas; la demografía no está vinculada al pasaporte.</p>
+    <p>{{ t("Acumulado de registros recibidos. Las respuestas y los eventos de visita no equivalen a personas únicas; la demografía no está vinculada al pasaporte.") }}</p>
     <UAlert
       v-if="errorSalida"
       color="error"
-      :description="errorSalida"
+      :description="t(errorSalida)"
       role="alert"
     />
     <UAlert
       v-if="error"
       color="error"
-      title="No se pudieron cargar las métricas"
-      description="Comprueba la conexión y MySQL. Puedes volver a intentar con Actualizar."
+      :title="t('No se pudieron cargar las métricas')"
+      :description="t('Comprueba la conexión y MySQL. Puedes volver a intentar con Actualizar.')"
       role="alert"
     />
     <p
       v-else-if="status === 'pending' || !data"
       role="status"
     >
-      Cargando estadísticas…
+      {{ t("Cargando estadísticas…") }}
     </p>
     <template v-else>
       <div class="grid gap-4 md:grid-cols-3">
         <UCard>
           <h2 class="font-medium">
-            Respuestas demográficas
+            {{ t("Respuestas demográficas") }}
           </h2>
           <p class="mt-3 text-4xl font-bold tabular-nums">
-            {{ data.totalRespuestas }}
+            {{ t(data.totalRespuestas) }}
           </p>
         </UCard>
         <UCard>
           <h2 class="font-medium">
-            Visitas registradas a estaciones
+            {{ t("Visitas registradas a estaciones") }}
           </h2>
           <p class="mt-3 text-4xl font-bold tabular-nums">
-            {{ data.totalVisitasEstaciones }}
+            {{ t(data.totalVisitasEstaciones) }}
           </p>
         </UCard>
         <UCard>
           <h2 class="font-medium">
-            {{ data.estacionesMasVisitadas.length > 1 ? 'Estaciones más visitadas · empate' : 'Estación más visitada' }}
+            {{ t(data.estacionesMasVisitadas.length > 1 ? 'Estaciones más visitadas · empate' : 'Estación más visitada') }}
           </h2>
           <p class="mt-3 text-2xl font-bold">
-            {{ data.estacionesMasVisitadas.map(e => e.nombre).join(', ') || 'Sin visitas todavía' }}
+            {{ data.estacionesMasVisitadas.map(e => t(e.nombre)).join(', ') || t('Sin visitas todavía') }}
           </p>
           <p v-if="data.estacionesMasVisitadas.length">
-            {{ data.estacionesMasVisitadas[0]?.total }} eventos por estación
+            {{ t(data.estacionesMasVisitadas[0]?.total) }} {{ t("eventos por estación") }}
           </p>
         </UCard>
       </div>
@@ -142,10 +144,10 @@ async function salir() {
           :key="desglose.titulo"
         >
           <h2 class="mb-5 text-xl font-semibold">
-            {{ desglose.titulo }}
+            {{ t(desglose.titulo) }}
           </h2>
           <p v-if="!desglose.grupos.length">
-            Todavía no hay respuestas.
+            {{ t("Todavía no hay respuestas.") }}
           </p>
           <ul
             v-else
@@ -157,12 +159,12 @@ async function salir() {
               class="space-y-2"
             >
               <div class="flex justify-between gap-2">
-                <span>{{ grupo.etiqueta }}</span><span class="font-semibold tabular-nums">{{ grupo.total }}</span>
+                <span>{{ t(grupo.etiqueta) }}</span><span class="font-semibold tabular-nums">{{ t(grupo.total) }}</span>
               </div>
               <UProgress
                 :model-value="grupo.total"
                 :max="Math.max(1, data.totalRespuestas)"
-                :aria-label="`${desglose.titulo}: ${grupo.etiqueta}, ${grupo.total} de ${data.totalRespuestas}`"
+                :aria-label="t(`${desglose.titulo}: ${grupo.etiqueta}, ${grupo.total} de ${data.totalRespuestas}`)"
               />
             </li>
           </ul>
@@ -170,25 +172,25 @@ async function salir() {
       </div>
       <UCard>
         <h2 class="mb-4 text-xl font-semibold">
-          Últimas respuestas demográficas
+          {{ t("Últimas respuestas demográficas") }}
         </h2>
         <p class="mb-4 text-sm">
-          Detalle restringido a administración. Estas filas individuales no constituyen una publicación anonimizada.
+          {{ t("Detalle restringido a administración. Estas filas individuales no constituyen una publicación anonimizada.") }}
         </p>
         <UTable
           :data="data.filas"
           :columns="columnas"
-          empty="Aún no hay respuestas demográficas."
+          :empty="t('Aún no hay respuestas demográficas.')"
         />
         <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
-          <p>Página {{ data.pagina }} de {{ data.totalPaginas }} · {{ data.totalRespuestas }} registros</p>
+          <p>{{ t("Página") }} {{ t(data.pagina) }} {{ t("de") }} {{ t(data.totalPaginas) }} · {{ t(data.totalRespuestas) }} {{ t("registros") }}</p>
           <UPagination
             v-if="data.totalRespuestas > data.tamanoPagina"
             :page="data.pagina"
             :total="data.totalRespuestas"
             :items-per-page="data.tamanoPagina"
             size="lg"
-            aria-label="Páginas de respuestas"
+            :aria-label="t('Páginas de respuestas')"
             @update:page="pagina = $event"
           />
         </div>

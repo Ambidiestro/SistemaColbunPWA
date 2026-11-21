@@ -22,7 +22,14 @@ logs
 .idea
 tmp/pdfs
 tmp/ppt-revision
+tmp/ui-v2
+tmp/quibar-audios
 output
+tests
+contenido
+scripts/exportar-audios-quibar.mjs
+scripts/exportar-guiones-quibar.mjs
+scripts/preparar-audios-quibar.py
 
 # Local env files
 .env

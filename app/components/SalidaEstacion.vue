@@ -1,84 +1,70 @@
 <script setup lang="ts">
+const { t } = useIdioma()
 const props = defineProps<{ completado: boolean, puedeResponder: boolean, estacion: number }>()
 const emit = defineEmits<{ salir: [], desafio: [] }>()
-const dialogo = ref<HTMLDialogElement>()
-const tituloId = useId()
-const textoId = useId()
-
+const abierto = ref(false)
 function solicitar() {
   if (props.completado) emit('salir')
-  else if (!dialogo.value?.open) dialogo.value?.showModal()
-}
-function cerrar() {
-  dialogo.value?.close()
+  else abierto.value = true
 }
 function responder() {
   if (!props.puedeResponder) return
-  cerrar()
+  abierto.value = false
   emit('desafio')
 }
 function salir() {
-  cerrar()
+  abierto.value = false
   emit('salir')
 }
 defineExpose({ solicitar })
-onBeforeUnmount(cerrar)
 </script>
 
 <template>
-  <dialog
-    ref="dialogo"
-    :class="$style.dialogo"
-    :aria-labelledby="tituloId"
-    :aria-describedby="textoId"
+  <PanelDialogo
+    v-model="abierto"
+    :titulo="t('Te queda un descubrimiento')"
+    :etiqueta="t(`Desafío de la estación ${estacion}`)"
   >
-    <div class="space-y-4 p-5">
-      <h2
-        :id="tituloId"
-        class="text-xl font-bold"
-      >
-        Te queda el desafío
-      </h2>
-      <p
-        :id="textoId"
-        class="text-sm leading-relaxed text-slate-200"
-      >
-        Aún no completas el desafío de esta estación. Al responder correctamente obtendrás su insignia{{ estacion < 4 ? ' y habilitarás la siguiente estación' : ' y completarás el recorrido' }}. Tu progreso guardado se conserva aunque salgas.
-      </p>
-      <p
-        v-if="!puedeResponder"
-        class="text-sm text-amber-200"
-      >
-        Primero escanea el target para habilitar el desafío.
-      </p>
-      <UButton
-        :disabled="!puedeResponder"
-        class="min-h-11 w-full justify-center"
-        @click="responder"
-      >
-        Responder desafío
-      </UButton>
-      <UButton
-        color="neutral"
-        variant="outline"
-        class="min-h-11 w-full justify-center"
-        @click="cerrar"
-      >
-        Seguir explorando
-      </UButton>
-      <UButton
-        color="neutral"
-        variant="soft"
-        class="min-h-11 w-full justify-center"
-        @click="salir"
-      >
-        Salir de todos modos
-      </UButton>
+    <div class="mb-4 flex items-center gap-3">
+      <span class="station-symbol"><UIcon
+        name="i-lucide-award"
+        class="size-7"
+      /></span><strong>{{ t("Tu próxima insignia está cerca") }}</strong>
     </div>
-  </dialog>
+    <p>{{ t("Al responder correctamente el desafío obtendrás tu insignia") }}{{ t(estacion < 4 ? ' y habilitarás la siguiente estación' : ' y completarás el recorrido') }}{{ t(". Tu progreso guardado se conserva aunque salgas.") }}</p>
+    <p
+      v-if="!puedeResponder"
+      class="mt-4 text-sm text-muted"
+    >
+      {{ t("Primero escanea la imagen de esta estación para habilitar el desafío.") }}
+    </p>
+    <template #acciones>
+      <div class="space-y-2">
+        <UButton
+          :disabled="!puedeResponder"
+          icon="i-lucide-award"
+          class="min-h-12 w-full justify-center"
+          @click="responder"
+        >
+          {{ t("Responder desafío") }}
+        </UButton><div class="grid grid-cols-2 gap-2">
+          <UButton
+            color="neutral"
+            variant="outline"
+            class="min-h-11 justify-center"
+            @click="abierto = false"
+          >
+            {{ t("Seguir explorando") }}
+          </UButton><UButton
+            color="neutral"
+            variant="ghost"
+            class="min-h-11 justify-center"
+            @click="salir"
+          >
+            {{ t("Salir de todos modos") }}
+          </UButton>
+        </div>
+      </div>
+    </template>
+  </PanelDialogo>
 </template>
-
-<style module>
-.dialogo { width: min(26rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); max-height: 90dvh; margin: auto; padding: 0; overflow-y: auto; border: 1px solid #475569; border-radius: 1.25rem; background: #0f172a; color: #fff; }
-.dialogo::backdrop { background: #020617b3; }
-</style>

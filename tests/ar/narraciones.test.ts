@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { narracionDeEtapa, narracionesDeEstacion, recursosDeEstacion } from '../../shared/narraciones.ts'
+import { estaciones, presentaciones } from '../../shared/estaciones.ts'
 
 const estacion = { id: 3, urlGlb: 'https://assets.ambidiestro.dev/ar/pez.glb', urlMind: 'https://assets.ambidiestro.dev/ar/target.mind' }
 const intro = { id: 'intro', estacionId: 3, urlGlb: estacion.urlGlb, titulo: 'Inicio', transcripcion: 'Hola', urlAudio: 'https://assets.ambidiestro.dev/ar/audio/intro-v1.mp3' }
@@ -21,4 +22,12 @@ test('elige el índice exacto y reserva la introducción para el inicio, sin rep
 test('preparar offline sigue incluyendo la introducción y todos los hitos, no solo el activo', () => {
   assert.deepEqual(narracionesDeEstacion(estacion, [intro, ojos]), [intro, ojos])
   assert.deepEqual(recursosDeEstacion(estacion, [intro, ojos]).map(r => r.url), [estacion.urlGlb, estacion.urlMind, intro.urlAudio, ojos.urlAudio])
+})
+
+test('las narraciones de peces de la cuenca coinciden con la especie de cada hito', () => {
+  const cuenca = estaciones.find(e => e.id === 4)!
+  for (let indice = 0; indice < presentaciones[4]!.etapas.length; indice++) {
+    assert.equal(narracionDeEtapa(cuenca, indice)?.titulo, presentaciones[4]!.etapas[indice]!.nombre)
+  }
+  assert.equal(narracionDeEtapa(cuenca, undefined), undefined) // La bienvenida forma parte de la primera etapa.
 })

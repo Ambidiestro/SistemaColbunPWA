@@ -5,6 +5,12 @@ import { capturarCamara, leerRecursoAr, validarGlb, validarUrlAr } from '~~/lib/
 import { activarGestos } from '~~/lib/ar/gestos'
 import { crearPresentacion, DISTANCIA_MODELO, type ModeloAr, type MotorThree, type ObjetoAr } from '~~/lib/ar/modelo'
 import { presentaciones, type EtapaAr } from '~~/shared/estaciones'
+import { narracionDeEtapa } from '~~/shared/narraciones'
+import { limiteReproduccion, type EstadoVoz } from '~~/lib/ar/reproduccion'
+import { prepararInformacion, type MotorInformacion } from '~~/lib/ar/informacion'
+import { fichaDeEtapa } from '~~/shared/informacion'
+
+const { t, idioma } = useIdioma()
 
 const props = defineProps<{ idEstacion: number, urlGlb: string, urlMind: string }>()
 const route = useRoute()
@@ -73,16 +79,30 @@ type Sesion = {
   resize?: ResizeObserver
   modelUrl?: string
   presentacion?: ReturnType<typeof crearPresentacion>
+  frame?: number
+  anterior?: number
+  reconocida?: boolean
+  reanudarAlDetectar?: boolean
+  informacion?: ReturnType<typeof prepararInformacion>
+  framePunto?: number
 }
 
 const superficie = ref<HTMLDivElement>()
 const cabecera = ref<HTMLDivElement>()
 const panel = ref<HTMLDivElement>()
+const fichaAbierta = ref(false)
+const botonFicha = ref<HTMLButtonElement>()
+const controles = ref<{ reproducir: () => void }>()
+const punto = ref<{ x: number, y: number } | null>(null)
+const ficha = computed(() => fichaDeEtapa(props.idEstacion, etapaActual.value, idioma.value))
 const estado = ref<'listo' | 'cargando' | 'buscando' | 'detectado' | 'pausado' | 'error'>('listo')
 const mensaje = ref('')
 const aviso = ref('')
 const etapas = ref<readonly EtapaAr[]>([])
 const etapaActual = ref(0)
+const reproduciendo = ref(false)
+const revisionRelato = ref(0)
+const voz = ref<EstadoVoz>('sin-audio')
 const modoGesto = ref<'girar' | 'mover'>('girar')
 const cargando = computed(() => estado.value === 'cargando')
 const activo = computed(() => ['buscando', 'detectado'].includes(estado.value))
@@ -144,9 +164,15 @@ function detener() {
   const actual = sesion
   sesion = undefined
   if (!actual) return
+  reproduciendo.value = false
+  fichaAbierta.value = false
+  punto.value = null
+  cancelAnimationFrame(actual.framePunto ?? 0)
+  cancelAnimationFrame(actual.frame ?? 0)
   actual.abort.abort()
   actual.resize?.disconnect()
   actual.presentacion?.liberar()
+  actual.informacion?.liberar()
   etapas.value = []
   etapaActual.value = 0
   if (actual.controller) {
@@ -221,7 +247,7 @@ async function iniciar() {
     const scene = document.createElement('a-scene') as Escena
     actual.scene = scene
     scene.setAttribute('embedded', '')
-    scene.setAttribute('vr-mode-ui', 'enabled: false')
+    scene.setAttribute('xr-mode-ui', 'enabled: false')
     scene.setAttribute('device-orientation-permission-ui', 'enabled: false')
     scene.setAttribute('loading-screen', 'enabled: false')
     scene.setAttribute('renderer', 'alpha: true; antialias: false; colorManagement: true')
@@ -262,7 +288,8 @@ async function iniciar() {
     await modelLoaded
     signal.throwIfAborted()
     if (!modelo) throw new Error('No se pudo leer la escena del GLB.')
-    const three = (window as unknown as { AFRAME: { THREE: MotorThree } }).AFRAME.THREE
+    const three = (window as unknown as { AFRAME: { THREE: MotorThree & MotorInformacion } }).AFRAME.THREE
+    actual.informacion = prepararInformacion(three, modelo, id)
     actual.presentacion = crearPresentacion(three, modelo, contenedor.object3D, config)
     etapas.value = actual.presentacion.etapas
     aviso.value = actual.presentacion.aviso
@@ -309,19 +336,28 @@ async function iniciar() {
       })
       scene.camera.updateProjectionMatrix()
       const proyeccion = scene.camera.projectionMatrix.elements
-      const origen = superficie.value.getBoundingClientRect().top
-      const arriba = Math.max(0, (cabecera.value?.getBoundingClientRect().bottom ?? origen) - origen + 12)
-      const abajo = Math.max(arriba + 1, (panel.value?.getBoundingClientRect().top ?? origen + height) - origen - 12)
-      if (config.anclaje === 'camara') {
-        contenedor.object3D.position.y = (1 - (arriba + abajo) / height) * DISTANCIA_MODELO / proyeccion[5]!
-      }
-      actual.presentacion?.resize(proyeccion, (abajo - arriba) / height * 0.9)
+      // La cámara y el modelo ocupan un área distinta del panel de lectura.
+      if (config.anclaje === 'camara') contenedor.object3D.position.y = 0
+      actual.presentacion?.resize(proyeccion, 0.9)
     }
     actual.resize = new ResizeObserver(resize)
     actual.resize.observe(superficie.value!)
     if (cabecera.value) actual.resize.observe(cabecera.value)
     if (panel.value) actual.resize.observe(panel.value)
     resize()
+    let ultimoPunto = 0
+    const seguirPunto = (ahora: number) => {
+      if (signal.aborted) return
+      if (ahora - ultimoPunto >= 50) {
+        ultimoPunto = ahora
+        const area = superficie.value
+        punto.value = estado.value === 'detectado' && area
+          ? actual.informacion!.posicion(etapaActual.value, scene.camera, area.clientWidth, area.clientHeight)
+          : null
+      }
+      actual.framePunto = requestAnimationFrame(seguirPunto)
+    }
+    actual.framePunto = requestAnimationFrame(seguirPunto)
     anchor.addEventListener('targetFound', () => {
       estado.value = 'detectado'
       if (config.anclaje === 'camara') {
@@ -329,10 +365,18 @@ async function iniciar() {
         // Tras reconocerlo, la exploración no necesita seguir procesando fotogramas.
         controller.stopProcessVideo()
       }
+      if (!actual.reconocida) {
+        actual.reconocida = true
+        prepararRelato()
+        establecerReproduccion(true)
+      } else if (actual.reanudarAlDetectar) establecerReproduccion(true, false)
+      actual.reanudarAlDetectar = false
       emit('detectado', id)
     }, { signal })
     anchor.addEventListener('targetLost', () => {
       if (config.anclaje === 'camara') return
+      actual.reanudarAlDetectar = reproduciendo.value
+      establecerReproduccion(false)
       estado.value = 'buscando'
       emit('perdido', id)
     }, { signal })
@@ -351,14 +395,75 @@ async function iniciar() {
   }
 }
 
-function cambiarEtapa(paso: -1 | 1) {
-  const siguiente = etapaActual.value + paso
-  if (estado.value !== 'detectado' || !etapas.value[siguiente]) return
+function prepararRelato() {
+  voz.value = narracionDeEtapa({ id: props.idEstacion, urlGlb: props.urlGlb }, etapaActual.value)
+    ? 'cargando'
+    : 'sin-audio'
+}
+
+function fotograma(actual: Sesion, ahora: number) {
+  if (sesion !== actual || actual.abort.signal.aborted || !reproduciendo.value || document.hidden) return
+  const vista = actual.presentacion!
+  const delta = actual.anterior === undefined ? 0 : Math.min(0.1, (ahora - actual.anterior) / 1000)
+  actual.anterior = ahora
+  // La voz en carga detiene el reloj 3D; al final de etapa se espera al MP3.
+  if (voz.value !== 'cargando' && voz.value !== 'bloqueado') {
+    const siguiente = etapas.value[etapaActual.value + 1]?.segundo ?? vista.duracion
+    const avance = vista.avanzar(delta, limiteReproduccion(siguiente, vista.duracion, voz.value))
+    if (avance.indice !== etapaActual.value) {
+      etapaActual.value = avance.indice
+      prepararRelato()
+    }
+    if ((avance.finalizado || !vista.animable) && ['sin-audio', 'finalizado', 'error'].includes(voz.value)) {
+      establecerReproduccion(false)
+      return
+    }
+  }
+  actual.frame = requestAnimationFrame(ahora => fotograma(actual, ahora))
+}
+
+function establecerReproduccion(valor: boolean, repetirAlFinal = true) {
+  const actual = sesion
+  const vista = actual?.presentacion
+  if (!actual || !vista || (valor && estado.value !== 'detectado')) return
+  cancelAnimationFrame(actual.frame ?? 0)
+  actual.anterior = undefined
+  if (valor && repetirAlFinal && vista.animable && vista.estado().finalizado) {
+    vista.ir(0)
+    etapaActual.value = 0
+    revisionRelato.value++
+    prepararRelato()
+  }
+  reproduciendo.value = valor
+  if (valor) {
+    vista.reproducir(false)
+    actual.frame = requestAnimationFrame(ahora => fotograma(actual, ahora))
+  } else vista.pausar()
+}
+
+function cambiarVoz(estadoVoz: EstadoVoz) {
+  voz.value = estadoVoz
+  if (estadoVoz === 'bloqueado') establecerReproduccion(false)
+}
+
+function irAEtapa(indice: number) {
+  if (estado.value !== 'detectado') return
+  fichaAbierta.value = false
   try {
-    if (sesion?.presentacion?.ir(siguiente)) etapaActual.value = siguiente
+    if (!sesion?.presentacion?.ir(indice)) return
+    etapaActual.value = indice
+    revisionRelato.value++
+    prepararRelato()
+    establecerReproduccion(true, false)
   } catch {
     aviso.value = 'No se pudo encuadrar esta etapa. Reinicia el visor y revisa el GLB.'
   }
+}
+
+function cambiarEtapa(paso: -1 | 1) {
+  const siguiente = etapaActual.value + paso
+  if (estado.value !== 'detectado' || !etapas.value[siguiente]) return
+  irAEtapa(siguiente)
 }
 
 function restablecerVista() {
@@ -366,7 +471,20 @@ function restablecerVista() {
   sesion?.presentacion?.restablecer()
 }
 
+async function abrirFicha() {
+  if (estado.value !== 'detectado' || !ficha.value) return
+  establecerReproduccion(false)
+  fichaAbierta.value = true
+}
+async function cerrarFicha(continuar = false) {
+  fichaAbierta.value = false
+  if (continuar) controles.value?.reproducir()
+  await nextTick()
+  botonFicha.value?.focus()
+}
+
 function salir() {
+  establecerReproduccion(false)
   // La página confirma el desafío pendiente; cancelar conserva la experiencia.
   // Al salir realmente (o abrir la trivia), onBeforeUnmount libera cámara/WebGL.
   emit('salir')
@@ -394,51 +512,117 @@ onBeforeUnmount(() => {
 
 <template>
   <section
-    class="fixed inset-0 z-50 isolate bg-slate-950 text-white"
-    :aria-label="`Visor AR estación ${idEstacion}`"
+    :class="$style.visor"
+    class="fixed inset-0 z-50 isolate"
+    :aria-label="t(`Visor AR estación ${idEstacion}`)"
   >
-    <div
-      ref="superficie"
-      class="absolute inset-0 overflow-hidden"
-      aria-hidden="true"
-    />
-    <div
+    <header
       ref="cabecera"
-      class="pointer-events-none absolute inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-10 mx-auto max-w-lg rounded-xl bg-slate-950 px-4 py-3 text-center shadow-lg"
+      :class="$style.cabecera"
     >
+      <div class="min-w-0 flex-1">
+        <p class="brand-kicker">
+          {{ t("Angostura AR") }}
+        </p><h1 class="text-base font-bold">
+          {{ t("Estación") }} {{ t(idEstacion) }}
+        </h1>
+      </div>
+      <button
+        v-if="estado === 'detectado' && ficha"
+        ref="botonFicha"
+        type="button"
+        class="ar-button"
+        :aria-label="t('Información de esta etapa')"
+        @click="abrirFicha"
+      >
+        <UIcon
+          name="i-lucide-info"
+          class="size-5"
+        /><span class="hidden sm:inline">{{ t("Ficha") }}</span>
+      </button>
+      <CambioIdioma /><CambioTema />
+      <button
+        type="button"
+        :class="$style.salir"
+        :aria-label="t('Salir de la estación')"
+        @click="salir"
+      >
+        <UIcon
+          name="i-lucide-log-out"
+          class="size-5"
+        /><span>{{ t("Salir") }}</span>
+      </button>
+    </header>
+    <div
+      :class="$style.escenario"
+      data-ar-viewport
+    >
+      <div
+        ref="superficie"
+        class="absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      />
       <p
+        v-if="activo"
+        :class="$style.estado"
         role="status"
         aria-live="polite"
-        aria-atomic="true"
       >
-        {{ estadoTexto }}
+        <span :class="estado === 'detectado' && $style.detectada" />{{ t(estadoTexto) }}
       </p>
-      <p
+      <button
+        v-if="punto && ficha && estado === 'detectado'"
+        type="button"
+        :class="$style.punto"
+        :style="{ left: `${punto.x}px`, top: `${punto.y}px` }"
+        :aria-label="t(`Ver información: ${ficha.titulo}`)"
+        @click.stop="abrirFicha"
+      >
+        <UIcon
+          name="i-lucide-info"
+          class="size-6"
+        />
+      </button>
+      <div
         v-if="!activo"
-        class="mt-2 text-sm text-slate-200"
+        :class="$style.espera"
       >
-        La cámara se procesa en este dispositivo; el visor no envía imágenes.
-      </p>
-      <p
-        v-if="provisional"
-        class="mt-1 text-sm text-amber-200"
-      >
-        Modelo de prueba: el contenido de esta estación está en preparación.
-      </p>
+        <span :class="$style.escaner"><UIcon
+          name="i-lucide-scan-line"
+          class="size-12"
+        /></span>
+        <h2 class="mt-5 text-2xl font-bold">
+          {{ t("Una nueva forma de mirar") }}
+        </h2>
+        <p class="mt-3 max-w-sm text-sm leading-relaxed text-slate-300">
+          {{ t("Activa la cámara y apunta a la imagen de la estación. Después podrás girar el modelo y explorar sus detalles.") }}
+        </p>
+        <p class="mt-5 max-w-sm text-xs text-slate-400">
+          {{ t("La cámara se procesa en tu dispositivo. No enviamos imágenes.") }}
+        </p>
+        <p
+          v-if="cargando || estado === 'error' || estado === 'pausado'"
+          role="status"
+          class="mt-4 max-w-sm text-sm text-white"
+        >
+          {{ t(estadoTexto) }}
+        </p>
+      </div>
     </div>
     <div
       ref="panel"
-      class="absolute inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-lg space-y-2 rounded-2xl border border-slate-700 bg-slate-950 p-3 shadow-lg"
+      :class="$style.panel"
     >
       <p
-        v-if="aviso"
-        role="alert"
-        class="text-sm text-amber-200"
+        v-if="aviso || provisional"
+        role="status"
+        class="mb-2 text-xs text-muted"
       >
-        {{ aviso }}
+        {{ t(aviso || 'Modelo de prueba: contenido en preparación.') }}
       </p>
       <slot name="avisos" />
       <ControlesAr
+        ref="controles"
         v-model:modo-gesto="modoGesto"
         :id-estacion="idEstacion"
         :url-glb="urlGlb"
@@ -448,7 +632,12 @@ onBeforeUnmount(() => {
         :pausado="estado === 'pausado'"
         :etapas="etapas"
         :etapa-actual="etapaActual"
+        :reproduciendo="reproduciendo"
+        :revision-relato="revisionRelato"
         @etapa="cambiarEtapa"
+        @reproduccion="establecerReproduccion"
+        @voz="cambiarVoz"
+        @repetir="irAEtapa(etapaActual)"
         @restablecer="restablecerVista"
         @iniciar="iniciar"
         @salir="salir"
@@ -458,5 +647,51 @@ onBeforeUnmount(() => {
         </template>
       </ControlesAr>
     </div>
+    <PanelDialogo
+      v-model="fichaAbierta"
+      :titulo="t(ficha?.titulo || 'Información de la etapa')"
+      :etiqueta="t(`Estación ${idEstacion} · Etapa ${etapaActual + 1} de ${etapas.length || 1}`)"
+    >
+      <div
+        v-if="ficha"
+        role="region"
+        :aria-label="t('Información de la etapa')"
+        class="space-y-4 text-base"
+      >
+        <p
+          v-for="parrafo in ficha.parrafos"
+          :key="parrafo"
+        >
+          {{ t(parrafo) }}
+        </p>
+      </div>
+      <template #acciones>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs text-muted">{{ t("Modelo y voz en pausa") }}</span><UButton
+            icon="i-lucide-play"
+            class="min-h-12"
+            @click="cerrarFicha(true)"
+          >
+            {{ t("Continuar exploración") }}
+          </UButton>
+        </div>
+      </template>
+    </PanelDialogo>
   </section>
 </template>
+
+<style module>
+.visor { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--ui-bg); color: var(--ui-text); }
+.cabecera { display: flex; align-items: center; gap: .6rem; padding: .65rem 1rem; border-bottom: 1px solid var(--ui-border); background: var(--ui-bg-elevated); }
+.salir { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-width: 44px; min-height: 44px; font-size: .6rem; cursor: pointer; }
+.escenario { position: relative; overflow: hidden; background: #0b1c29; }
+.estado { position: absolute; top: .75rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .4rem; max-width: calc(100% - 1.5rem); padding: .4rem .75rem; background: #071d2de6; color: white; font-size: .7rem; border: 1px solid #ffffff30; border-radius: 2rem; pointer-events: none; white-space: nowrap; }
+.estado > span { width: 6px; height: 6px; border-radius: 50%; background: #ff8031; flex-shrink: 0; }
+.estado > .detectada { background: #8bbb2f; }
+.punto { position: absolute; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; transform: translate(-50%, -50%); border: 2px solid white; border-radius: 50%; background: #006e8e; color: white; box-shadow: 0 0 0 5px #00b2e64a, 0 3px 14px #0007; cursor: pointer; }
+.espera { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; text-align: center; color: white; overflow-y: auto; }
+.escaner { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 1.5rem; border: 1px solid #00b2e650; background: #00b2e612; color: #73d6f2; }
+.panel { width: 100%; padding: .65rem max(1rem, calc((100% - 1100px) / 2)); background: var(--ui-bg-elevated); border-top: 1px solid var(--ui-border); }
+@media (max-width: 760px) { .cabecera { padding: .5rem .75rem; } .panel { padding: .5rem .75rem; } }
+@media (max-height: 450px) and (orientation: landscape) { .cabecera { padding: .25rem .75rem; } .cabecera > div:first-child { display: flex; align-items: center; gap: .75rem; } .panel { padding: .25rem .75rem; } .espera { padding: .5rem; } .escaner { display: none; } .espera h2 { margin-top: 0; font-size: 1.1rem; } .espera p { margin-top: .35rem; } }
+</style>

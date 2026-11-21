@@ -2,8 +2,10 @@
 import type { Estacion } from '~~/shared/catalogo'
 import { validarEdicion, validarIdEstacion } from '~~/shared/catalogo'
 
+const { t } = useIdioma()
+
 definePageMeta({ middleware: 'admin', key: route => route.fullPath })
-useSeoMeta({ title: 'Editar estación | Angostura AR', robots: 'noindex, nofollow' })
+useSeoMeta({ title: () => t('Editar estación | Angostura AR'), robots: 'noindex, nofollow' })
 let id: number
 try {
   id = validarIdEstacion(useRoute().params.id)
@@ -52,19 +54,19 @@ async function guardar() {
   <UContainer class="max-w-3xl space-y-6 py-10">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h1 class="text-3xl font-bold">
-        Editar estación {{ id }}
+        {{ t("Editar estación") }} {{ t(id) }}
       </h1>
       <UButton
         to="/admin/dashboard"
         color="neutral"
         variant="outline"
       >
-        Volver al dashboard
+        {{ t("Volver al dashboard") }}
       </UButton>
     </div>
     <nav
       class="flex flex-wrap gap-3"
-      aria-label="Seleccionar estación"
+      :aria-label="t('Seleccionar estación')"
     >
       <UButton
         v-for="numero in 4"
@@ -75,19 +77,19 @@ async function guardar() {
         :aria-current="id === numero ? 'page' : undefined"
         class="min-h-11"
       >
-        Estación {{ numero }}
+        {{ t("Estación") }} {{ t(numero) }}
       </UButton>
     </nav>
     <UAlert
       v-if="error || fallo"
       color="error"
-      title="No se pudo completar la operación"
-      :description="fallo || 'No se pudo cargar el catálogo. Revisa MySQL y vuelve a intentar.'"
+      :title="t('No se pudo completar la operación')"
+      :description="t(fallo || 'No se pudo cargar el catálogo. Revisa MySQL y vuelve a intentar.')"
     />
     <UAlert
       v-if="mensaje"
       color="success"
-      :description="mensaje"
+      :description="t(mensaje)"
       role="status"
     />
     <UButton
@@ -97,11 +99,11 @@ async function guardar() {
       :disabled="guardando"
       @click="refresh()"
     >
-      Recargar datos publicados
+      {{ t("Recargar datos publicados") }}
     </UButton>
     <UCard v-if="original && !error">
       <p class="mb-5">
-        Versión publicada: {{ original.versionContenido }}. Cada publicación debe aumentar la versión.
+        {{ t("Versión publicada:") }} {{ t(original.versionContenido) }}{{ t(". Cada publicación debe aumentar la versión.") }}
       </p>
       <UForm
         :state="form"
@@ -109,7 +111,7 @@ async function guardar() {
         @submit="guardar"
       >
         <UFormField
-          label="Nombre"
+          :label="t('Nombre')"
           name="nombre"
           required
         >
@@ -122,7 +124,7 @@ async function guardar() {
           />
         </UFormField>
         <UFormField
-          label="Nueva versión del contenido"
+          :label="t('Nueva versión del contenido')"
           name="versionContenido"
           required
         >
@@ -137,7 +139,7 @@ async function guardar() {
           />
         </UFormField>
         <UFormField
-          label="URL del modelo .glb"
+          :label="t('URL del modelo .glb')"
           name="urlGlb"
           required
         >
@@ -151,7 +153,7 @@ async function guardar() {
           />
         </UFormField>
         <UFormField
-          label="URL del target .mind"
+          :label="t('URL del target .mind')"
           name="urlMind"
           required
         >
@@ -165,7 +167,7 @@ async function guardar() {
           />
         </UFormField>
         <p class="text-sm">
-          Sube los recursos a R2 antes de publicar. Para sustituir un archivo usa un nombre nuevo, por ejemplo pez-v2.glb: aumentar la versión no reemplaza un archivo guardado bajo la misma URL. El target debe contener una sola imagen.
+          {{ t("Sube los recursos a R2 antes de publicar. Para sustituir un archivo usa un nombre nuevo, por ejemplo pez-v2.glb: aumentar la versión no reemplaza un archivo guardado bajo la misma URL. El target debe contener una sola imagen.") }}
         </p>
         <UButton
           type="submit"
@@ -173,7 +175,7 @@ async function guardar() {
           :loading="guardando"
           :disabled="guardando"
         >
-          Publicar cambios
+          {{ t("Publicar cambios") }}
         </UButton>
       </UForm>
     </UCard>

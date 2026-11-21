@@ -3,11 +3,72 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { crearPresentacion, crearSecuencia, medirModelo, type MotorThree } from '../../lib/ar/modelo.ts'
 import { estaciones, presentaciones } from '../../shared/estaciones.ts'
+import { limiteReproduccion } from '../../lib/ar/reproduccion.ts'
 
 // La misma implementación r158 distribuida por A-Frame, sin otra versión de Three.
 const require = createRequire(import.meta.url)
 const three = createRequire(require.resolve('aframe/package.json'))('super-three')
 const config = presentaciones[3]!
+
+function secuenciaContinua() {
+  const modelo = new three.Group()
+  modelo.animations = [new three.AnimationClip('Recorrido', 12, [new three.NumberKeyframeTrack('.position[x]', [0, 12], [0, 12])])]
+  const secuencia = crearSecuencia(three, modelo, {
+    ...config,
+    etapas: [{ nombre: 'Inicio', segundo: 0 }, { nombre: 'Centro', segundo: 3 }, { nombre: 'Final', segundo: 6 }]
+  })
+  return { modelo, secuencia }
+}
+
+test('reproducción continua actualiza etapas, conserva la pausa y permite buscar y repetir al terminar', () => {
+  const { modelo, secuencia } = secuenciaContinua()
+  secuencia.avanzar(5)
+  assert.equal(modelo.position.x, 0)
+  secuencia.reproducir()
+  assert.equal(secuencia.avanzar(3.5).indice, 1)
+  assert.equal(modelo.position.x, 3.5)
+  secuencia.pausar()
+  secuencia.avanzar(10)
+  assert.equal(modelo.position.x, 3.5)
+  secuencia.ir(2)
+  assert.equal(modelo.position.x, 6)
+  secuencia.reproducir(false)
+  assert.equal(secuencia.avanzar(1).tiempo, 7)
+  assert.equal(secuencia.avanzar(100).finalizado, true)
+  assert.equal(secuencia.estado().reproduciendo, false)
+  assert.equal(modelo.position.x, 12)
+  secuencia.reproducir()
+  assert.equal(secuencia.estado().indice, 0)
+  assert.equal(modelo.position.x, 0)
+  secuencia.liberar()
+  assert.equal(secuencia.avanzar(1).tiempo, 0)
+})
+
+test('la voz larga retiene la etapa y libera el siguiente hito cuando termina', () => {
+  const { secuencia } = secuenciaContinua()
+  secuencia.reproducir()
+  for (const voz of ['cargando', 'sonando', 'pausado', 'bloqueado'] as const) {
+    const avance = secuencia.avanzar(20, limiteReproduccion(3, 12, voz))
+    assert.equal(avance.indice, 0)
+    assert.ok(avance.tiempo < 3)
+  }
+  assert.equal(secuencia.avanzar(1, limiteReproduccion(3, 12, 'finalizado')).indice, 1)
+  secuencia.ir(2) // Las flechas pueden interrumpir el relato y avanzar directamente.
+  assert.equal(secuencia.estado().indice, 2)
+  assert.equal(secuencia.estado().reproduciendo, true)
+  assert.ok(secuencia.avanzar(20, limiteReproduccion(12, 12, 'sonando')).tiempo < 12)
+  assert.equal(secuencia.avanzar(1, limiteReproduccion(12, 12, 'finalizado')).finalizado, true)
+  secuencia.liberar()
+})
+
+test('una secuencia desordenada no inicia animación ni salta hitos', () => {
+  const modelo = new three.Group()
+  modelo.animations = [new three.AnimationClip('Recorrido', 12, [])]
+  const secuencia = crearSecuencia(three, modelo, { ...config, etapas: [{ nombre: 'A', segundo: 6 }, { nombre: 'B', segundo: 3 }] })
+  assert.equal(secuencia.animable, false)
+  assert.equal(secuencia.reproducir(), false)
+  secuencia.liberar()
+})
 
 test('el catálogo separa los cuatro A4 y la presentación no añade campos a MySQL', () => {
   assert.equal(new Set(estaciones.map(e => e.urlMind)).size, 4)
@@ -17,7 +78,7 @@ test('el catálogo separa los cuatro A4 y la presentación no añade campos a My
     assert.deepEqual(Object.keys(e).sort(), ['id', 'nombre', 'urlGlb', 'urlMind', 'versionContenido'])
     assert.equal(Object.isFrozen(presentaciones[e.id]!.rotacion), true)
   }
-  assert.deepEqual(config.etapas.map(e => e.segundo), [15, 45, 75, 105, 135, 165, 195, 225])
+  assert.deepEqual(config.etapas.map(e => e.segundo), [0, 30, 60, 90, 120, 150, 180, 210])
 })
 
 test('setTime respeta segundos, permite volver tras el final y libera las acciones', () => {

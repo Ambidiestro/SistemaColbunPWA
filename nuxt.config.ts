@@ -12,7 +12,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      meta: [{ name: 'theme-color', content: '#0f172a' }],
+      meta: [{ name: 'theme-color', content: '#006e8e' }],
       link: [
         { rel: 'manifest', href: '/manifest.webmanifest' },
         { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
@@ -42,6 +42,9 @@ export default defineNuxtConfig({
       }
     }
   },
+  // Incluye también los iconos elegidos dinámicamente desde shared/identidad.ts.
+  // Así la interfaz no depende del servidor de iconos durante el recorrido offline.
+  icon: { clientBundle: { scan: { globInclude: ['app/**/*.{vue,ts}', 'shared/**/*.ts'] } } },
 
   pwa: {
     strategies: 'injectManifest',

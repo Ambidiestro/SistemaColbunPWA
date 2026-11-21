@@ -2,6 +2,8 @@
 import { desafios } from '~~/shared/desafios'
 import { tieneInsignia } from '~~/shared/progreso'
 
+const { t } = useIdioma()
+
 defineOptions({ name: 'DesafioEstacion' })
 
 const props = defineProps<{ idEstacion: number }>()
@@ -34,25 +36,25 @@ async function responder() {
         color="warning"
         variant="soft"
       >
-        Trivia de demostración · contenido provisional
+        {{ t("Trivia de demostración · contenido provisional") }}
       </UBadge>
       <h1 class="text-3xl font-bold">
-        Desafío de la estación {{ idEstacion }}
+        {{ t("Desafío de la estación") }} {{ t(idEstacion) }}
       </h1>
       <p class="text-lg">
-        {{ desafio.pregunta }}
+        {{ t(desafio.pregunta) }}
       </p>
       <UAlert
         v-if="error"
         color="error"
-        :description="error"
+        :description="t(error)"
         role="alert"
       />
       <UAlert
         v-if="completado"
         color="success"
-        :title="`Insignia obtenida: ${desafio.insignia}`"
-        :description="desafio.explicacion"
+        :title="t(`Insignia obtenida: ${desafio.insignia}`)"
+        :description="t(desafio.explicacion)"
         role="status"
       />
       <form
@@ -65,7 +67,7 @@ async function responder() {
           :disabled="guardando || !estacionesVisitadas.includes(idEstacion)"
         >
           <legend class="mb-3 font-semibold">
-            Selecciona una respuesta
+            {{ t("Selecciona una respuesta") }}
           </legend>
           <label
             v-for="alternativa in desafio.opciones"
@@ -80,18 +82,18 @@ async function responder() {
               class="size-5 accent-emerald-600"
               required
             >
-            <span>{{ alternativa.id }}. {{ alternativa.texto }}</span>
+            <span>{{ t(alternativa.id) }}. {{ t(alternativa.texto) }}</span>
           </label>
         </fieldset>
         <UAlert
           v-if="incorrecta"
           color="warning"
-          title="Aún no es correcta"
-          description="Puedes elegir otra opción y volver a intentar."
+          :title="t('Aún no es correcta')"
+          :description="t('Puedes elegir otra opción y volver a intentar.')"
           role="status"
         />
         <p v-if="!estacionesVisitadas.includes(idEstacion)">
-          Primero escanea el target de esta estación.
+          {{ t("Primero escanea el target de esta estación.") }}
         </p>
         <UButton
           type="submit"
@@ -99,7 +101,7 @@ async function responder() {
           :loading="guardando"
           :disabled="!opcion || guardando || !estacionesVisitadas.includes(idEstacion)"
         >
-          Comprobar respuesta
+          {{ t("Comprobar respuesta") }}
         </UButton>
       </form>
       <div class="flex flex-wrap gap-3">
@@ -111,7 +113,7 @@ async function responder() {
           :disabled="guardando"
           @click="emit('volver')"
         >
-          Volver al visor
+          {{ t("Volver al visor") }}
         </UButton>
         <UButton
           v-if="completado && secuencia.siguiente"
@@ -119,14 +121,14 @@ async function responder() {
           class="min-h-11"
           :disabled="guardando"
         >
-          Continuar en la estación {{ secuencia.siguiente }}
+          {{ t("Continuar en la estación") }} {{ t(secuencia.siguiente) }}
         </UButton>
         <UButton
           to="/pasaporte"
           class="min-h-11"
           :disabled="guardando"
         >
-          Ver mi pasaporte
+          {{ t("Ver mi pasaporte") }}
         </UButton>
       </div>
     </template>

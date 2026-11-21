@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useIdioma()
 const { $pwa } = useNuxtApp()
 const route = useRoute()
 </script>
@@ -13,7 +14,7 @@ const route = useRoute()
       class="min-h-11"
       @click="$pwa.install()"
     >
-      Instalar aplicación
+      {{ t("Instalar aplicación") }}
     </UButton>
     <UButton
       v-if="$pwa.needRefresh"
@@ -21,7 +22,7 @@ const route = useRoute()
       color="neutral"
       @click="$pwa.updateServiceWorker(true)"
     >
-      Actualizar aplicación
+      {{ t("Actualizar aplicación") }}
     </UButton>
   </div>
 </template>

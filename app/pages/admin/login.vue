@@ -1,8 +1,9 @@
 <script setup lang="ts">
+const { t } = useIdioma()
 const password = ref('')
 const cargando = ref(false)
 const error = ref('')
-useSeoMeta({ title: 'Acceso administrativo | Angostura AR', robots: 'noindex, nofollow' })
+useSeoMeta({ title: () => t('Acceso administrativo | Angostura AR'), robots: 'noindex, nofollow' })
 async function entrar() {
   if (cargando.value) return
   cargando.value = true
@@ -27,18 +28,18 @@ async function entrar() {
 <template>
   <UContainer class="max-w-lg space-y-6 py-12">
     <p class="font-semibold text-primary">
-      Acceso restringido
+      {{ t("Acceso restringido") }}
     </p>
     <h1 class="text-3xl font-bold">
-      Administración Angostura AR
+      {{ t("Administración Angostura AR") }}
     </h1>
-    <p>Ingresa la contraseña de administración. Esta sesión es independiente del recorrido del visitante.</p>
+    <p>{{ t("Ingresa la contraseña de administración. Esta sesión es independiente del recorrido del visitante.") }}</p>
     <form
       class="space-y-5"
       @submit.prevent="entrar"
     >
       <UFormField
-        label="Contraseña"
+        :label="t('Contraseña')"
         name="password"
       >
         <UInput
@@ -55,7 +56,7 @@ async function entrar() {
       <UAlert
         v-if="error"
         color="error"
-        :description="error"
+        :description="t(error)"
         role="alert"
       />
       <UButton
@@ -63,11 +64,11 @@ async function entrar() {
         :loading="cargando"
         class="min-h-11"
       >
-        Iniciar sesión
+        {{ t("Iniciar sesión") }}
       </UButton>
     </form>
     <p class="text-sm">
-      La sesión caduca en una hora y requiere conexión.
+      {{ t("La sesión caduca en una hora y requiere conexión.") }}
     </p>
   </UContainer>
 </template>

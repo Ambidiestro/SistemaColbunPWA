@@ -1,11 +1,12 @@
 <script setup lang="ts">
+const { t } = useIdioma()
 definePageMeta({ middleware: 'admin' })
-useSeoMeta({ title: 'Administración | Angostura AR', robots: 'noindex, nofollow' })
+useSeoMeta({ title: () => t('Administración | Angostura AR'), robots: 'noindex, nofollow' })
 await navigateTo('/admin/dashboard', { replace: true })
 </script>
 
 <template>
   <p role="status">
-    Abriendo estadísticas…
+    {{ t("Abriendo estadísticas…") }}
   </p>
 </template>

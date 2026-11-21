@@ -1,0 +1,47 @@
+# Interfaz Colbún y lectura de modelos
+
+## Identidad visual
+
+Referencia: Manual de marca Colbún 2023 entregado con el proyecto, páginas 9, 14–18 y 20–23. El logo de `public/brand/colbun.png` procede de la versión para espacios pequeños de la página 15, sin redibujarlo ni deformarlo. Se presenta junto al título Angostura AR, sobre blanco con espacio alrededor, también en tema oscuro.
+
+La paleta usa azul `#00B2E6`, verde `#8BBB2F`, naranja `#FF8031` y gris `#706F6F`. Los botones con texto blanco usan una variante azul más oscura para mejorar el contraste; los acentos conservan los colores del manual. Arial es la alternativa de sistema contemplada por el manual y evita descargar fuentes para el recorrido offline. La preferencia claro/oscuro se guarda mediante el sistema de temas de Nuxt.
+
+## Flujo del visor
+
+1. Al reconocer el target, continúa el recorrido con modelo y voz sincronizados.
+2. Quibar habla y gesticula sin abrir la transcripción. **Texto** permite leerla y cerrarla sin cortar el audio. El volumen sigue disponible.
+3. El punto **i** sigue una parte del modelo correspondiente a la etapa activa. Se actualiza al girar, mover, acercar o animar el objeto. Se oculta cuando esa parte no está visible o queda fuera de la pantalla; **Info** ofrece el mismo acceso desde los controles.
+4. Abrir información pausa modelo y voz. La ficha es un modal centrado, con contenido desplazable, cierre con Escape y foco de teclado contenido. **Continuar exploración** reanuda ambos; cerrar conserva la pausa. El tamaño del área AR no cambia.
+5. Las flechas cambian de etapa, cierran la ficha anterior y mantienen el funcionamiento de la secuencia. La espera al final de cada etapa por una voz más larga sigue vigente.
+
+Los controles ocupan una franja estable debajo de la cámara. En notebook y horizontal se distribuyen en una fila; en móvil, en dos filas compactas. Información, transcripción, volumen y opciones abren modales independientes: ninguno se inserta en la franja ni reduce la ventana AR. Se mantiene la confirmación de salida y el acceso al desafío. El control VR de A-Frame está desactivado mediante `xr-mode-ui`, correspondiente a la versión instalada.
+
+## Modelos y contenido
+
+Se ocultan solo los grupos de carteles identificados en los cuatro GLB suministrados. Los nodos, las pistas de animación y los archivos almacenados en R2 no se eliminan ni se reescriben. Los modelos desconocidos conservan sus textos y disponen de la ficha mediante **Info**; sus puntos requieren configurar los nombres de los nodos correspondientes en `lib/ar/informacion.ts`.
+
+Las fichas usan los textos revisados de `contenido/quibar/guiones-v3.json`, sin etiquetas de emoción. Son independientes del catálogo de audio: esta modificación no declara MP3 nuevos ni impide las descargas por audios todavía no publicados.
+
+El logo y el contenido se empaquetan con la aplicación. No se añaden peticiones de cámara a servicios externos.
+
+## Comprobación antes de la entrega en terreno
+
+- Actualizar la PWA después del despliegue y preparar el recorrido.
+- Probar claro/oscuro, orientación vertical/horizontal y letra ampliada.
+- Comprobar las cuatro estaciones: punto en el modelo, ficha de la etapa, pausa y continuación, flechas y desafío.
+- Probar **Texto** con voz activa y confirmar que cerrarlo no detenga la narración.
+- Repetir sin conexión en Android y en iPhone. Las pruebas automatizadas con cámara simulada no certifican el seguimiento de los marcadores ni el comportamiento real de audio en Safari.
+
+## Rediseño del 15 de noviembre de 2026
+
+Se revisaron fotogramas de `inicio.mp4` y `visor.mp4` proporcionados por el usuario. Se observó expansión del panel inferior al abrir fichas y transcripciones, doble desplazamiento y una reducción importante del modelo visible. La nueva distribución mantiene estable el área AR en estas acciones.
+
+- Inicio: ilustración propia de una cuenca (esquemática, no mapa del parque), ruta de cuatro pasos y tarjetas con estado real.
+- Cabecera: logo Colbún contiguo al nombre y cambio de tema. En móvil, navegación inferior entre Explorar, Descargas y Mi pasaporte.
+- Descargas: estado por estación y por archivos, espacio estimado solo cuando lo informa el navegador y acceso condicionado a la verificación existente. No se inventan velocidades, tamaños ni capacidad.
+- Pasaporte: portada, porcentaje real, visitas, sellos obtenidos y pendientes. Reiniciar requiere confirmar. No añade puntos, títulos oficiales, certificados ni identificadores públicos.
+- Las insignias mantienen los nombres y las preguntas provisionales de `shared/desafios.ts`; este rediseño no modifica las reglas ni presenta contenido provisional como validado por el parque.
+
+La validación de interfaz usa una cámara simulada y el GLB real, con audio de prueba. Se comprueba la estabilidad del tamaño de la cámara al abrir modales, pausa/continuación, navegación de etapas, volumen, foco, Escape y salida con desafío pendiente. Las comprobaciones físicas en Android/iPhone siguen siendo necesarias tras desplegar.
+
+Validación final: 63 pruebas automatizadas aprobadas; revisión de interfaz en 320, 393, 800 y 1366 píxeles sin errores de aplicación. El paquete de producción se generó en una carpeta temporal porque Windows bloqueó la carpeta .output habitual. Los 72 iconos de la interfaz se incluyen en el paquete local mediante el escaneo de app y shared, para evitar depender de la API de iconos sin conexión.

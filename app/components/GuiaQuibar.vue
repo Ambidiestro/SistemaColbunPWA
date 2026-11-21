@@ -1,83 +1,121 @@
 <script setup lang="ts">
 import { narracionDeEtapa } from '~~/shared/narraciones'
-import { duracionLectura, progresoLectura, fotogramaQuibar } from '~~/lib/ar/lectura'
+import { fotogramaQuibar } from '~~/lib/ar/lectura'
+import type { EstadoVoz } from '~~/lib/ar/reproduccion'
+import { inicioTramo, tiempoRelativo, terminoTramo } from '~~/lib/ar/audio'
 
-const props = defineProps<{ idEstacion: number, urlGlb: string, etapa: number, oculto?: boolean }>()
-const guia = computed(() => narracionDeEtapa({ id: props.idEstacion, urlGlb: props.urlGlb }, props.etapa))
+const { t, idioma } = useIdioma()
+
+const props = defineProps<{
+  idEstacion: number
+  urlGlb: string
+  etapa: number
+  oculto?: boolean
+  reproduciendo: boolean
+  revision: number
+}>()
+const emit = defineEmits<{ voz: [estado: EstadoVoz], reproduccion: [valor: boolean], repetir: [] }>()
+const guia = computed(() => narracionDeEtapa({ id: props.idEstacion, urlGlb: props.urlGlb }, props.etapa, undefined, idioma.value))
 const titulo = computed(() => guia.value?.titulo ?? '¡Exploremos juntos!')
-const texto = computed(() => guia.value?.transcripcion ?? '¡Hola! Soy Quibar, tu compañero de exploración en Angostura.\n\nGira el modelo con un dedo. Pellizca con dos para acercarte a sus detalles. En Menú puedes elegir Mover o restablecer la vista.\n\nRecorre las etapas con las flechas. Cuando termines de observar, abre Menú y responde el desafío. ¡Vamos a descubrir!')
+const texto = computed(() => guia.value?.transcripcion ?? t('Esta etapa aún no tiene narración de audio.'))
 const parrafos = computed(() => texto.value.split(/\n+/u).filter(p => p.trim()))
-const tituloId = useId()
 const boton = ref<HTMLButtonElement>()
-const burbujaId = useId()
 const audio = ref<HTMLAudioElement>()
-const ventana = ref<HTMLDivElement>()
-const cinta = ref<HTMLDivElement>()
 const abierto = ref(false)
+const audioAbierto = ref(false)
 const movimientoReducido = ref(false)
-const reproduciendo = ref(false)
+const vozSonando = ref(false)
+const estadoVoz = ref<EstadoVoz>('sin-audio')
 const solicitandoAudio = ref(false)
 const error = ref('')
 const segundos = ref(0)
-const duracionAudio = ref(0)
-const altoVentana = ref(56)
-const altoTexto = ref(56)
 const volumen = ref(1)
 const avisoVolumen = ref('')
-const duracion = computed(() => guia.value ? duracionAudio.value : duracionLectura(texto.value))
-const progreso = computed(() => progresoLectura(segundos.value, duracion.value))
-const fotograma = computed(() => fotogramaQuibar(segundos.value, reproduciendo.value && !props.oculto, movimientoReducido.value))
-const desplazamiento = computed(() => -Math.max(0, altoTexto.value - altoVentana.value) * progreso.value)
+const fotograma = computed(() => fotogramaQuibar(segundos.value, vozSonando.value && !props.oculto, movimientoReducido.value))
 const eventos = new AbortController()
-let resize: ResizeObserver | undefined
 let frame = 0
-let anterior = 0
 let solicitud = 0
+let quiereAudio = false
+let tramoPendiente = false
+let temporizador: ReturnType<typeof setTimeout> | undefined
+
+function publicarEstado(estado: EstadoVoz) {
+  estadoVoz.value = estado
+  emit('voz', estado)
+}
 
 function pararReloj() {
+  clearTimeout(temporizador)
   cancelAnimationFrame(frame)
   frame = 0
-  anterior = 0
 }
-function medir() {
-  altoVentana.value = ventana.value?.clientHeight || 56
-  altoTexto.value = cinta.value?.scrollHeight || 56
-}
-function avanzar(ahora: number) {
-  if (!abierto.value || !reproduciendo.value || document.hidden) {
+
+function avanzar() {
+  if (!vozSonando.value || document.hidden) {
     pararReloj()
     return
   }
-  if (guia.value && audio.value) segundos.value = audio.value.currentTime
-  else if (anterior) segundos.value = Math.min(duracion.value, segundos.value + (ahora - anterior) / 1000)
-  anterior = ahora
-  if (!guia.value && progreso.value >= 1) {
+  sincronizarAudio()
+  if (!vozSonando.value) return
+  frame = requestAnimationFrame(avanzar)
+}
+function vigilarFin() {
+  clearTimeout(temporizador)
+  if (!audio.value || audio.value.paused || guia.value?.fin === undefined || tramoPendiente) return
+  temporizador = setTimeout(() => {
+    sincronizarAudio()
+    if (vozSonando.value) vigilarFin()
+  }, Math.max(10, Math.min(500, (guia.value.fin - audio.value.currentTime) * 1000)))
+}
+function prepararTramo() {
+  const medio = audio.value
+  if (!tramoPendiente || !medio || medio.readyState < 1 || !guia.value?.urlAudio) return true
+  const inicio = inicioTramo(guia.value)
+  if (Number.isFinite(medio.duration) && (inicio >= medio.duration || (guia.value.fin ?? 0) > medio.duration + 0.05)) {
+    falloAudio()
+    return false
+  }
+  medio.currentTime = inicio
+  tramoPendiente = false
+  return true
+}
+function iniciarReloj() {
+  if (audio.value?.paused) return
+  if (!quiereAudio || props.oculto || document.hidden) {
     pausar()
     return
   }
+  pararReloj()
+  if (!prepararTramo()) return
+  solicitandoAudio.value = false
+  vozSonando.value = true
+  publicarEstado('sonando')
+  vigilarFin()
   frame = requestAnimationFrame(avanzar)
 }
-function iniciarReloj() {
-  if (guia.value && audio.value?.paused) return
-  pararReloj()
-  solicitandoAudio.value = false
-  reproduciendo.value = true
-  if (!abierto.value || props.oculto || document.hidden) pausar()
-  else frame = requestAnimationFrame(avanzar)
-}
 function detenerAnimacion() {
-  reproduciendo.value = false
+  vozSonando.value = false
   pararReloj()
+}
+function audioPausado() {
+  detenerAnimacion()
+  if (quiereAudio && audio.value?.paused && !audio.value.ended) {
+    publicarEstado('pausado')
+    emit('reproduccion', false)
+  }
 }
 function pausar() {
   solicitud++
+  quiereAudio = false
   solicitandoAudio.value = false
   audio.value?.pause()
   detenerAnimacion()
+  if (guia.value?.urlAudio && !['bloqueado', 'error', 'finalizado'].includes(estadoVoz.value)) publicarEstado('pausado')
 }
 function esperandoAudio() {
   detenerAnimacion()
   solicitandoAudio.value = !!audio.value && !audio.value.paused
+  if (quiereAudio) publicarEstado('cargando')
 }
 function alBuscarAudio() {
   sincronizarAudio()
@@ -85,56 +123,71 @@ function alBuscarAudio() {
 }
 function sincronizarAudio() {
   if (!audio.value) return
-  segundos.value = audio.value.currentTime
-  const valor = audio.value.duration
-  duracionAudio.value = Number.isFinite(valor) && valor > 0 ? valor : 0
+  segundos.value = tiempoRelativo(audio.value.currentTime, guia.value)
+  if (!tramoPendiente && quiereAudio && terminoTramo(audio.value.currentTime, guia.value)) terminarAudio()
 }
-async function reproducir() {
-  if (!abierto.value || props.oculto || document.hidden) return
+async function reproducir(desdeGesto = false) {
+  if ((!desdeGesto && !props.reproduciendo) || props.oculto || document.hidden) return
+  if (solicitandoAudio.value || vozSonando.value) return
   error.value = ''
-  if (progreso.value >= 1) reiniciar()
-  if (!guia.value || !audio.value) {
-    iniciarReloj()
+  if (!guia.value?.urlAudio || !audio.value) {
+    publicarEstado('sin-audio')
     return
   }
+  if (audio.value.ended || estadoVoz.value === 'finalizado') return
+  quiereAudio = true
   const intento = ++solicitud
   solicitandoAudio.value = true
+  publicarEstado('cargando')
   try {
+    if (!prepararTramo()) return
     await audio.value.play()
   } catch (causa) {
     // Cambiar etapa/cerrar puede abortar play(); su promesa no pertenece al relato nuevo.
-    if (intento !== solicitud || !abierto.value) return
+    if (intento !== solicitud) return
     const nombre = causa instanceof Error ? causa.name : ''
-    if (nombre === 'AbortError') return
     error.value = nombre === 'NotAllowedError'
-      ? 'Toca Escuchar para activar el audio.'
+      ? 'Toca Activar voz para continuar.'
       : 'Audio no disponible. Comprueba las descargas.'
+    detenerAnimacion()
+    publicarEstado(nombre === 'NotAllowedError' ? 'bloqueado' : 'error')
   } finally {
     if (intento === solicitud) solicitandoAudio.value = false
   }
 }
-function reiniciar() {
-  pausar()
-  segundos.value = 0
-  if (audio.value) audio.value.currentTime = 0
+function activarVoz() {
+  emit('reproduccion', true)
+  void reproducir(true)
 }
 function abrir() {
+  audioAbierto.value = false
   abierto.value = true
-  void nextTick(medir)
-  if (guia.value) void reproducir()
 }
 function cerrar(devolverFoco = false) {
   abierto.value = false
-  reiniciar()
+  audioAbierto.value = false
   if (devolverFoco) boton.value?.focus()
 }
-defineExpose({ cerrar })
+defineExpose({ cerrar, pausar, reproducir: () => reproducir(true) })
 watch(() => props.oculto, (oculto) => {
-  if (oculto) cerrar()
+  if (oculto) {
+    pausar()
+    cerrar()
+  }
 })
 function falloAudio() {
+  if (!guia.value || !audio.value?.getAttribute('src')) return
   pausar()
   error.value = 'Audio no disponible. Comprueba las descargas.'
+  publicarEstado('error')
+}
+function terminarAudio() {
+  quiereAudio = false
+  solicitandoAudio.value = false
+  if (audio.value) segundos.value = tiempoRelativo(audio.value.currentTime, guia.value)
+  audio.value?.pause()
+  detenerAnimacion()
+  publicarEstado('finalizado')
 }
 function sincronizarVolumen() {
   if (audio.value) volumen.value = audio.value.muted ? 0 : audio.value.volume
@@ -155,19 +208,34 @@ function ajustarVolumen() {
   sincronizarVolumen()
 }
 function cargarNarracion() {
-  cerrar()
-  duracionAudio.value = 0
+  pausar()
+  segundos.value = 0
   error.value = ''
   const medio = audio.value
   if (!medio) return
   // Reutilizar el elemento conserva la autorización de reproducción cuando es posible.
-  if (guia.value) medio.src = guia.value.urlAudio
-  else medio.removeAttribute('src')
-  medio.load()
+  tramoPendiente = !!guia.value?.urlAudio
+  if (guia.value?.urlAudio) {
+    if (medio.getAttribute('src') !== guia.value.urlAudio) {
+      medio.src = guia.value.urlAudio
+      medio.load()
+    }
+    if (!prepararTramo()) return
+  } else {
+    medio.removeAttribute('src')
+    medio.load()
+  }
   ajustarVolumen()
-  if (guia.value && !props.oculto && !document.hidden) abrir()
+  publicarEstado(guia.value?.urlAudio ? 'pausado' : 'sin-audio')
+  if (guia.value?.urlAudio) {
+    if (props.reproduciendo) void reproducir()
+  }
 }
-watch(() => [props.idEstacion, props.urlGlb, props.etapa], cargarNarracion, { flush: 'post' })
+watch(() => [props.idEstacion, props.urlGlb, props.etapa, props.revision, idioma.value], cargarNarracion, { flush: 'post' })
+watch(() => props.reproduciendo, (valor) => {
+  if (valor) void reproducir()
+  else pausar()
+}, { flush: 'post' })
 onMounted(() => {
   const preferencia = matchMedia('(prefers-reduced-motion: reduce)')
   const aplicarPreferencia = () => {
@@ -185,48 +253,28 @@ onMounted(() => {
       cerrar(true)
     }
   }, { signal: eventos.signal })
-  resize = new ResizeObserver(medir)
-  if (ventana.value) resize.observe(ventana.value)
-  if (cinta.value) resize.observe(cinta.value)
   cargarNarracion()
 })
 onBeforeUnmount(() => {
   eventos.abort()
-  resize?.disconnect()
   pausar()
-  cerrar()
   audio.value?.removeAttribute('src')
   audio.value?.load()
 })
 </script>
 
 <template>
-  <div class="min-w-0 flex-1">
-    <button
-      ref="boton"
-      type="button"
-      class="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-950 px-3 text-emerald-50 ring-1 ring-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      :aria-expanded="abierto"
-      :aria-controls="burbujaId"
-      @click="abierto ? cerrar() : abrir()"
-    >
-      <UIcon
-        name="i-lucide-message-circle"
-        class="size-4"
-      /><span class="text-sm font-semibold">Quibar</span>
-    </button>
+  <div class="min-w-0">
     <div
       v-show="!oculto"
-      class="flex flex-row items-end gap-3"
-      :class="$style.presentador"
+      :class="$style.guia"
     >
       <button
+        ref="boton"
         type="button"
-        :class="[$style.personaje, reproduciendo && !movimientoReducido && $style.hablando]"
-        :aria-expanded="abierto"
-        :aria-controls="burbujaId"
-        :aria-label="abierto ? 'Ocultar relato de Quibar' : 'Hablar con Quibar'"
-        @click="abierto ? cerrar() : abrir()"
+        :class="[$style.personaje, vozSonando && !movimientoReducido && $style.hablando]"
+        :aria-label="t('Leer a Quibar')"
+        @click="abrir"
       >
         <span
           :class="$style.sprite"
@@ -235,135 +283,162 @@ onBeforeUnmount(() => {
           aria-hidden="true"
         />
       </button>
-      <section
-        v-show="abierto"
-        :id="burbujaId"
-        :class="$style.burbuja"
-        :aria-labelledby="tituloId"
-      >
-        <div :class="$style.contenido">
-          <header class="flex items-center justify-between gap-2">
-            <h2
-              :id="tituloId"
-              class="min-w-0 flex-1 text-sm font-semibold text-white"
-            >
-              {{ titulo }}
-            </h2>
-            <UButton
-              icon="i-lucide-x"
-              color="neutral"
-              variant="soft"
-              class="min-h-11 min-w-11 justify-center"
-              aria-label="Cerrar texto de Quibar"
-              @click="cerrar(true)"
-            />
-          </header>
-          <div
-            ref="ventana"
-            class="h-14 overflow-hidden"
-            aria-label="Relato de Quibar"
-          >
-            <div
-              ref="cinta"
-              class="space-y-2 text-sm leading-5 text-white wrap-break-word"
-              :style="{ transform: `translateY(${desplazamiento}px)` }"
-              aria-hidden="true"
-            >
-              <p
-                v-for="(parrafo, index) in parrafos"
-                :key="index"
-              >
-                {{ parrafo }}
-              </p>
-            </div>
-          </div>
-          <p class="sr-only">
-            {{ texto }}
-          </p>
-          <audio
-            ref="audio"
-            preload="none"
-            crossorigin="anonymous"
-            class="hidden"
-            @playing="iniciarReloj"
-            @pause="detenerAnimacion"
-            @waiting="esperandoAudio"
-            @seeking="detenerAnimacion"
-            @timeupdate="sincronizarAudio"
-            @volumechange="sincronizarVolumen"
-            @durationchange="sincronizarAudio"
-            @seeked="alBuscarAudio"
-            @ended="sincronizarAudio(); detenerAnimacion()"
-            @error="falloAudio"
-          />
-          <label class="flex items-center gap-2 text-xs text-white">
-            <span>Volumen</span>
-            <input
-              v-model.number="volumen"
-              type="range"
-              min="0"
-              max="1"
-              step="0.1"
-              :disabled="!guia"
-              aria-label="Volumen de Quibar"
-              :aria-valuetext="`${Math.round(volumen * 100)} %`"
-              class="h-8 w-full min-w-0 flex-1 cursor-pointer accent-emerald-400"
-              @input="ajustarVolumen"
-            >
-            <span class="w-8 text-right tabular-nums">{{ Math.round(volumen * 100) }}%</span>
-          </label>
-          <p
-            v-if="error || avisoVolumen"
-            role="status"
-            class="text-xs text-white"
-          >
-            {{ error || avisoVolumen }}
-          </p>
-          <p
-            v-else-if="!guia"
-            class="text-xs text-white"
-          >
-            Esta etapa aún no tiene audio.
-          </p>
-          <div class="flex items-center gap-1.5">
-            <UButton
-              class="min-h-11 min-w-11 flex-1 justify-center px-2 text-xs"
-              :aria-label="reproduciendo ? 'Pausar' : solicitandoAudio ? 'Cancelar reproducción' : progreso >= 1 ? 'Repetir' : guia ? 'Escuchar' : 'Animar'"
-              :aria-busy="solicitandoAudio"
-              @click="reproduciendo || solicitandoAudio ? pausar() : reproducir()"
-            >
-              {{ reproduciendo ? 'Pausar' : solicitandoAudio ? 'Cancelar' : progreso >= 1 ? 'Repetir' : guia ? 'Escuchar' : 'Animar' }}
-            </UButton>
-            <UButton
-              icon="i-lucide-rotate-ccw"
-              color="neutral"
-              variant="soft"
-              class="min-h-11 min-w-11 justify-center"
-              aria-label="Volver al inicio del relato"
-              @click="reiniciar"
-            />
-          </div>
+      <div class="min-w-0 flex-1">
+        <div :class="$style.nombre">
+          <strong>{{ t("Quibar") }}</strong><span>{{ t(vozSonando ? 'Hablando…' : solicitandoAudio ? 'Preparando voz…' : error ? 'Audio pendiente' : 'Tu guía') }}</span>
         </div>
-      </section>
+        <div class="mt-1 flex items-center gap-2">
+          <button
+            v-if="estadoVoz === 'bloqueado' || estadoVoz === 'error'"
+            type="button"
+            :class="$style.texto"
+            @click="activarVoz"
+          >
+            <UIcon name="i-lucide-play" />{{ t("Activar voz") }}
+          </button>
+          <button
+            v-else
+            type="button"
+            :class="$style.texto"
+            @click="abrir"
+          >
+            <UIcon name="i-lucide-captions" />{{ t("Texto") }}
+          </button>
+          <button
+            type="button"
+            :class="$style.sonido"
+            :aria-label="t('Volumen y audio de Quibar')"
+            @click="audioAbierto = true"
+          >
+            <UIcon
+              :name="volumen === 0 ? 'i-lucide-volume-x' : 'i-lucide-volume-2'"
+              class="size-5"
+            />
+          </button>
+        </div>
+      </div>
     </div>
+    <PanelDialogo
+      v-model="abierto"
+      :titulo="t(titulo)"
+      :etiqueta="t('Quibar · Transcripción')"
+    >
+      <div
+        class="space-y-4 text-base"
+        role="region"
+        :aria-label="t('Transcripción de Quibar')"
+      >
+        <p
+          v-for="(parrafo, index) in parrafos"
+          :key="index"
+        >
+          {{ t(parrafo) }}
+        </p>
+      </div>
+      <p
+        v-if="!guia?.urlAudio"
+        class="mt-4 text-sm text-muted"
+      >
+        {{ t("Esta etapa aún no tiene narración de audio.") }}
+      </p>
+      <template #acciones>
+        <UButton
+          color="neutral"
+          variant="outline"
+          class="min-h-11 w-full justify-center"
+          @click="cerrar(true)"
+        >
+          {{ t("Volver al modelo") }}
+        </UButton>
+      </template>
+    </PanelDialogo>
+    <PanelDialogo
+      v-model="audioAbierto"
+      :titulo="t('Escucha a tu ritmo')"
+      :etiqueta="t('La voz de Quibar')"
+    >
+      <label
+        class="block font-semibold"
+        for="volumen-quibar"
+      >{{ t("Volumen ·") }} {{ t(Math.round(volumen * 100)) }} %</label>
+      <input
+        id="volumen-quibar"
+        v-model.number="volumen"
+        type="range"
+        min="0"
+        max="1"
+        step="0.1"
+        :disabled="!guia?.urlAudio"
+        :aria-valuetext="t(`${Math.round(volumen * 100)} %`)"
+        class="my-4 h-11 w-full accent-[var(--ui-primary)]"
+        @input="ajustarVolumen"
+      >
+      <p
+        v-if="error || avisoVolumen"
+        role="status"
+        class="mb-4 text-sm"
+      >
+        {{ t(error || avisoVolumen) }}
+      </p>
+      <p class="text-sm text-muted">
+        {{ t("El botón de reproducción del visor controla a la vez el modelo y la voz.") }}
+      </p>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <UButton
+          v-if="estadoVoz === 'bloqueado' || estadoVoz === 'error'"
+          class="min-h-11"
+          @click="activarVoz"
+        >
+          {{ t("Activar voz") }}
+        </UButton><UButton
+          icon="i-lucide-rotate-ccw"
+          color="neutral"
+          variant="outline"
+          class="min-h-11"
+          @click="cerrar(); emit('repetir')"
+        >
+          {{ t("Repetir etapa y relato") }}
+        </UButton><UButton
+          icon="i-lucide-captions"
+          color="neutral"
+          variant="ghost"
+          class="min-h-11"
+          @click="abrir"
+        >
+          {{ t("Leer transcripción") }}
+        </UButton>
+      </div>
+    </PanelDialogo>
+    <audio
+      ref="audio"
+      preload="none"
+      crossorigin="anonymous"
+      class="hidden"
+      @playing="iniciarReloj"
+      @loadedmetadata="prepararTramo"
+      @pause="audioPausado"
+      @waiting="esperandoAudio"
+      @seeking="detenerAnimacion"
+      @timeupdate="sincronizarAudio"
+      @volumechange="sincronizarVolumen"
+      @seeked="alBuscarAudio"
+      @ended="terminarAudio"
+      @error="falloAudio"
+    />
   </div>
 </template>
 
 <style module>
-.presentador { position: absolute; bottom: calc(100% + .25rem); left: 0; width: 100%; pointer-events: none; }
-.personaje { display: block; flex: 0 0 clamp(60px, 18vw, 88px); border-radius: 1rem; pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
-.personaje:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.sprite { display: block; width: 100%; aspect-ratio: 2 / 3; background: url('/images/quibar-gestos-v1.png') 0 0 / 200% 200% no-repeat; }
+.guia { display: flex; align-items: center; gap: .65rem; min-height: 84px; }
+.personaje { display: grid; place-items: center; flex: 0 0 64px; height: 84px; border-radius: .5rem; cursor: pointer; transform-origin: 50% 100%; }
+.sprite { display: block; width: 63px; height: 84px; background: url('/images/quibar-gestos-v1.png') 0 0 / 200% 200% no-repeat; }
+.nombre { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; line-height: 1.2; }
+.nombre > strong { font-size: .85rem; }
+.nombre > span { font-size: .65rem; color: var(--ui-text-muted); }
+.texto, .sonido { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; border-radius: .5rem; cursor: pointer; }
+.texto { padding-inline: .6rem; font-size: .75rem; font-weight: 600; border: 1px solid var(--ui-border); }
+.sonido { min-width: 44px; color: var(--ui-primary); }
 .hablando { animation: explicar 2.4s ease-in-out infinite; }
 @keyframes explicar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-.burbuja { position: relative; flex: 1; min-width: 0; border: 1px solid #52796c; border-radius: 1rem; background: #0c2529f5; color: #fff; box-shadow: 0 8px 24px #0006; pointer-events: auto; }
-.burbuja::after { content: ''; position: absolute; bottom: 48px; left: -7px; width: 12px; height: 12px; background: #0c2529; border-left: 1px solid #52796c; border-bottom: 1px solid #52796c; transform: rotate(45deg); }
-.contenido { position: relative; z-index: 1; max-height: min(44dvh, 20rem); padding: .5rem; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: .375rem; border-radius: inherit; }
-@media (max-height: 650px) {
-  .personaje { flex-basis: 60px; }
-}
-@media (max-height: 480px) {
-  .personaje { flex-basis: 52px; }
-  .contenido { max-height: 35dvh; }
-}
+@media (max-height: 450px) and (orientation: landscape) { .guia { min-height: 64px; gap: .4rem; } .personaje { flex-basis: 48px; height: 64px; } .sprite { width: 48px; height: 64px; } }
 </style>

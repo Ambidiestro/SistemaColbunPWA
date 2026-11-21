@@ -53,21 +53,21 @@ const etapasCicloAgua = Object.freeze([
 ].map(etapa => Object.freeze(etapa)))
 
 const etapasPez = Object.freeze([
-  { nombre: 'Pez solo', segundo: 15 },
-  { nombre: 'Rostro', segundo: 45 },
-  { nombre: 'Ojos', segundo: 75 },
-  { nombre: 'Branquias', segundo: 105 },
-  { nombre: 'Aletas', segundo: 135 },
-  { nombre: 'Sistema digestivo', segundo: 165 },
-  { nombre: 'Sistema óseo', segundo: 195 },
-  { nombre: 'Pez solo', segundo: 225 }
+  { nombre: 'Pez solo', segundo: 0 },
+  { nombre: 'Rostro', segundo: 30 },
+  { nombre: 'Ojos', segundo: 60 },
+  { nombre: 'Branquias', segundo: 90 },
+  { nombre: 'Aletas', segundo: 120 },
+  { nombre: 'Sistema digestivo', segundo: 150 },
+  { nombre: 'Sistema óseo', segundo: 180 },
+  { nombre: 'Pez solo', segundo: 210 }
 ].map(etapa => Object.freeze(etapa)))
 
 const etapasEvolucion = Object.freeze([
   { nombre: 'Cámbrico: Invertebrados Marinos (Trilobite)', segundo: 15 },
   { nombre: 'Ordovícico/Silúrico: Evolución de los Peces', segundo: 45 },
   { nombre: 'Devónico/Carbonífero: Conquista de la Tierra', segundo: 75 },
-  { nombre: 'Pérmico: Primeros Reptiles (Dimetrodon)', segundo: 105 },
+  { nombre: 'Pérmico: Dimetrodon y su vela dorsal', segundo: 105 },
   { nombre: 'Triásico: Dominio del Aire (Pterosaurio)', segundo: 135 },
   { nombre: 'Jurásico: El Apogeo de los Grandes Dinosaurios', segundo: 165 },
   { nombre: 'Cretácico: Impacto y Extinción Masiva', segundo: 195 },

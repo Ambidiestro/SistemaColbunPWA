@@ -3,6 +3,8 @@ import { rangosEdad, sexos, comunas, demografiaVacia, validarDemografia } from '
 import type { Demografia } from '~~/shared/demografia'
 import { avisoPrivacidad } from '~~/shared/privacidad'
 
+const { t } = useIdioma()
+
 const formulario = ref<Demografia>(demografiaVacia())
 const acepta = ref(false)
 const conectado = ref(true)
@@ -12,7 +14,7 @@ const incierto = ref(false)
 const mensaje = ref('')
 const clave = 'angostura-demografia-borrador-v1'
 const señal = new AbortController()
-useSeoMeta({ title: 'Participación opcional | Angostura AR' })
+useSeoMeta({ title: () => t('Participación opcional | Angostura AR') })
 onMounted(() => {
   const actualizar = () => {
     conectado.value = navigator.onLine
@@ -74,16 +76,16 @@ async function enviar() {
 <template>
   <UContainer class="max-w-xl space-y-6 py-10">
     <p class="font-semibold text-primary">
-      Participación opcional
+      {{ t("Participación opcional") }}
     </p>
     <h1 class="text-3xl font-bold">
-      Ayúdanos a conocer nuestras visitas
+      {{ t("Ayúdanos a conocer nuestras visitas") }}
     </h1>
-    <p>{{ avisoPrivacidad.finalidad }} Puedes omitir cualquier campo o continuar sin responder.</p>
+    <p>{{ t(avisoPrivacidad.finalidad) }} {{ t("Puedes omitir cualquier campo o continuar sin responder.") }}</p>
     <UAlert
       v-if="enviado"
-      title="Gracias por participar"
-      description="Tu envío fue confirmado. El recorrido sigue disponible."
+      :title="t('Gracias por participar')"
+      :description="t('Tu envío fue confirmado. El recorrido sigue disponible.')"
     />
     <form
       v-else
@@ -94,7 +96,7 @@ async function enviar() {
         <label
           for="rangoEdad"
           class="mb-2 block font-medium"
-        >Rango de edad</label>
+        >{{ t("Rango de edad") }}</label>
         <select
           id="rangoEdad"
           v-model="formulario.rangoEdad"
@@ -105,7 +107,7 @@ async function enviar() {
             :key="item.value"
             :value="item.value"
           >
-            {{ item.label }}
+            {{ t(item.label) }}
           </option>
         </select>
       </div>
@@ -113,7 +115,7 @@ async function enviar() {
         <label
           for="sexo"
           class="mb-2 block font-medium"
-        >Sexo</label>
+        >{{ t("Sexo") }}</label>
         <select
           id="sexo"
           v-model="formulario.sexo"
@@ -124,7 +126,7 @@ async function enviar() {
             :key="item.value"
             :value="item.value || null"
           >
-            {{ item.label }}
+            {{ t(item.label) }}
           </option>
         </select>
       </div>
@@ -132,7 +134,7 @@ async function enviar() {
         <label
           for="comuna"
           class="mb-2 block font-medium"
-        >Comuna</label>
+        >{{ t("Comuna") }}</label>
         <select
           id="comuna"
           v-model="formulario.comuna"
@@ -143,33 +145,33 @@ async function enviar() {
             :key="item.value"
             :value="item.value || null"
           >
-            {{ item.label }}
+            {{ t(item.label) }}
           </option>
         </select>
       </div>
       <div class="space-y-3 rounded-xl border border-default p-4 text-sm">
-        <p>Responsable: {{ avisoPrivacidad.responsable }}</p>
-        <p>Se guardan las opciones seleccionadas y el día, sin asociarlas a tu pasaporte. No solicitamos nombre ni datos de contacto.</p>
-        <p>{{ avisoPrivacidad.conservacion }}</p>
+        <p>{{ t("Responsable:") }} {{ t(avisoPrivacidad.responsable) }}</p>
+        <p>{{ t("Se guardan las opciones seleccionadas y el día, sin asociarlas a tu pasaporte. No solicitamos nombre ni datos de contacto.") }}</p>
+        <p>{{ t(avisoPrivacidad.conservacion) }}</p>
         <NuxtLink
           to="/privacidad"
           class="inline-flex min-h-11 items-center underline"
-        >Leer aviso de privacidad</NuxtLink>
+        >{{ t("Leer aviso de privacidad") }}</NuxtLink>
       </div>
       <UCheckbox
         v-model="acepta"
-        label="He leído el aviso y deseo enviar voluntariamente estas respuestas para estadísticas."
+        :label="t('He leído el aviso y deseo enviar voluntariamente estas respuestas para estadísticas.')"
       />
       <p
         v-if="!conectado"
         role="status"
       >
-        Estás sin conexión. Puedes guardar un borrador y continuar el recorrido.
+        {{ t("Estás sin conexión. Puedes guardar un borrador y continuar el recorrido.") }}
       </p>
       <UAlert
         v-if="mensaje"
         color="warning"
-        :description="mensaje"
+        :description="t(mensaje)"
         role="status"
       />
       <div class="flex flex-wrap gap-3">
@@ -179,7 +181,7 @@ async function enviar() {
           :disabled="!acepta || !conectado || incierto"
           class="min-h-11"
         >
-          Enviar respuestas
+          {{ t("Enviar respuestas") }}
         </UButton>
         <UButton
           type="button"
@@ -189,7 +191,7 @@ async function enviar() {
           class="min-h-11"
           @click="guardarBorrador"
         >
-          Guardar borrador
+          {{ t("Guardar borrador") }}
         </UButton>
         <UButton
           type="button"
@@ -199,7 +201,7 @@ async function enviar() {
           class="min-h-11"
           @click="borrarBorrador"
         >
-          Borrar borrador
+          {{ t("Borrar borrador") }}
         </UButton>
       </div>
     </form>
@@ -209,7 +211,7 @@ async function enviar() {
       variant="outline"
       class="min-h-11"
     >
-      {{ enviado ? 'Continuar el recorrido' : 'Continuar sin responder' }}
+      {{ t(enviado ? 'Continuar el recorrido' : 'Continuar sin responder') }}
     </UButton>
   </UContainer>
 </template>

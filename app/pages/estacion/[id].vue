@@ -3,6 +3,8 @@ import type { Estacion } from '~~/shared/catalogo'
 import { desafios } from '~~/shared/desafios'
 import { tieneInsignia } from '~~/shared/progreso'
 
+const { t } = useIdioma()
+
 definePageMeta({ key: route => route.fullPath })
 const route = useRoute()
 const { estaciones, cargar: cargarCatalogo } = useCatalogo()
@@ -61,7 +63,7 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
           class="min-h-11 w-full justify-center"
           @click="mostrandoDesafio = true"
         >
-          Responder desafío
+          {{ t("Responder desafío") }}
         </UButton>
       </template>
       <template #avisos>
@@ -70,7 +72,7 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
           role="alert"
           class="rounded-lg bg-red-950 p-3 text-center text-white"
         >
-          {{ errorProgreso }}
+          {{ t(errorProgreso) }}
         </p>
       </template>
     </ArViewer>
@@ -84,27 +86,27 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
       class="max-w-xl space-y-6 py-16"
     >
       <h1 class="text-3xl font-bold">
-        {{ estacion.nombre }}
+        {{ t(estacion.nombre) }}
       </h1>
       <p
         v-if="ocupado || !comprobado"
         role="status"
       >
-        Comprobando los archivos guardados…
+        {{ t("Comprobando los archivos guardados…") }}
       </p>
       <template v-else>
         <UAlert
           color="warning"
-          :title="sinConexion ? 'Estación no disponible sin conexión' : 'Prepara esta estación antes de comenzar'"
-          :description="error"
+          :title="t(sinConexion ? 'Estación no disponible sin conexión' : 'Prepara esta estación antes de comenzar')"
+          :description="t(error)"
         />
-        <p>Ve a Descargas con conexión para guardar el recorrido. Después podrás volver sin señal.</p>
+        <p>{{ t("Ve a Descargas con conexión para guardar el recorrido. Después podrás volver sin señal.") }}</p>
         <div class="flex flex-wrap gap-3">
           <UButton
             class="min-h-11"
             to="/descargas"
           >
-            Ir a Descargas
+            {{ t("Ir a Descargas") }}
           </UButton>
           <UButton
             class="min-h-11"
@@ -112,7 +114,7 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
             variant="outline"
             @click="revisar"
           >
-            Volver a comprobar
+            {{ t("Volver a comprobar") }}
           </UButton>
         </div>
       </template>

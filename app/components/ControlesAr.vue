@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { EtapaAr } from '~~/shared/estaciones'
+import type { EstadoVoz } from '~~/lib/ar/reproduccion'
+
+const { t } = useIdioma()
 
 const props = defineProps<{
   idEstacion: number
@@ -10,183 +13,224 @@ const props = defineProps<{
   pausado: boolean
   etapas: readonly EtapaAr[]
   etapaActual: number
+  reproduciendo: boolean
+  revisionRelato: number
 }>()
 const modoGesto = defineModel<'girar' | 'mover'>('modoGesto', { required: true })
-const emit = defineEmits<{ etapa: [paso: -1 | 1], restablecer: [], iniciar: [], salir: [] }>()
-const menu = ref<HTMLDetailsElement>()
+const emit = defineEmits<{
+  etapa: [paso: -1 | 1]
+  restablecer: []
+  iniciar: []
+  salir: []
+  reproduccion: [valor: boolean]
+  voz: [estado: EstadoVoz]
+  repetir: []
+}>()
 const menuAbierto = ref(false)
-const guia = ref<{ cerrar: () => void }>()
-const resumen = ref<HTMLElement>()
-const eventos = new AbortController()
-
-function cerrarMenu(foco = false) {
-  if (!menu.value?.open) return
-  menu.value.open = false
-  if (foco) resumen.value?.focus()
+const guia = ref<{ cerrar: () => void, reproducir: () => void, pausar: () => void }>()
+const reconocida = ref(props.detectado)
+function establecerReproduccion(valor: boolean) {
+  emit('reproduccion', valor)
+  if (valor) guia.value?.reproducir()
+  else guia.value?.pausar()
+}
+function seleccionarGesto(modo: 'girar' | 'mover') {
+  modoGesto.value = modo
+  menuAbierto.value = false
 }
 function reiniciar() {
-  cerrarMenu()
+  menuAbierto.value = false
   emit('iniciar')
 }
-function solicitarSalida() {
-  cerrarMenu()
-  guia.value?.cerrar()
-  emit('salir')
-}
-watch(() => props.detectado, () => cerrarMenu())
-onMounted(() => {
-  document.addEventListener('pointerdown', (event) => {
-    if (event.target instanceof Node && !menu.value?.contains(event.target)) cerrarMenu()
-  }, { signal: eventos.signal })
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && menu.value?.open) {
-      event.preventDefault()
-      cerrarMenu(true)
-    }
-  }, { signal: eventos.signal })
+defineExpose({ reproducir: () => establecerReproduccion(true) })
+watch(() => props.detectado, (valor) => {
+  if (valor) reconocida.value = true
+  menuAbierto.value = false
 })
-onBeforeUnmount(() => eventos.abort())
+watch(() => props.cargando, (valor) => {
+  if (valor) reconocida.value = false
+})
+watch(menuAbierto, (valor) => {
+  if (valor) establecerReproduccion(false)
+})
 </script>
 
 <template>
-  <div class="relative space-y-2">
+  <div :class="[$style.controles, !detectado && $style.inactivo]">
     <div
-      v-if="detectado && etapas.length"
-      class="flex items-center gap-2 border-b border-slate-700 pb-2"
+      v-if="detectado"
+      :class="$style.transporte"
     >
-      <UButton
-        icon="i-lucide-chevron-left"
-        color="neutral"
-        variant="soft"
-        class="min-h-11 min-w-11 justify-center"
-        aria-label="Etapa anterior"
-        :disabled="etapaActual === 0"
+      <button
+        type="button"
+        class="ar-button"
+        :aria-label="t('Etapa anterior')"
+        :disabled="!etapas.length || etapaActual === 0"
         @click="emit('etapa', -1)"
-      />
+      >
+        <UIcon
+          name="i-lucide-chevron-left"
+          class="size-5"
+        />
+      </button>
       <p
         role="status"
         aria-live="polite"
-        class="min-w-0 flex-1 text-center text-sm leading-snug"
+        :class="$style.etapa"
       >
-        <span class="text-xs text-emerald-300">{{ etapaActual + 1 }} / {{ etapas.length }}</span><br>{{ etapas[etapaActual]?.nombre }}
+        <span>{{ t(etapas.length ? `ETAPA ${etapaActual + 1} DE ${etapas.length}` : 'EXPLORACIÓN') }}</span><strong>{{ t(etapas[etapaActual]?.nombre) }}</strong>
       </p>
-      <UButton
-        icon="i-lucide-chevron-right"
-        color="neutral"
-        variant="soft"
-        class="min-h-11 min-w-11 justify-center"
-        aria-label="Etapa siguiente"
-        :disabled="etapaActual === etapas.length - 1"
+      <button
+        type="button"
+        :class="$style.play"
+        :aria-label="t(reproduciendo ? 'Pausar modelo y voz' : 'Reproducir modelo y voz')"
+        :aria-pressed="reproduciendo"
+        @click="establecerReproduccion(!reproduciendo)"
+      >
+        <UIcon
+          :name="reproduciendo ? 'i-lucide-pause' : 'i-lucide-play'"
+          class="size-6"
+        />
+      </button>
+      <button
+        type="button"
+        class="ar-button"
+        :aria-label="t('Etapa siguiente')"
+        :disabled="!etapas.length || etapaActual === etapas.length - 1"
         @click="emit('etapa', 1)"
-      />
+      >
+        <UIcon
+          name="i-lucide-chevron-right"
+          class="size-5"
+        />
+      </button>
     </div>
-    <div class="flex items-center gap-2">
+    <div
+      v-if="reconocida"
+      v-show="detectado"
+      :class="$style.narrador"
+    >
       <GuiaQuibar
-        v-if="detectado"
         ref="guia"
+        class="min-w-0 flex-1"
         :id-estacion="idEstacion"
         :url-glb="urlGlb"
         :etapa="etapaActual"
-        :oculto="menuAbierto"
+        :oculto="!detectado"
+        :reproduciendo="reproduciendo"
+        :revision="revisionRelato"
+        @voz="emit('voz', $event)"
+        @reproduccion="emit('reproduccion', $event)"
+        @repetir="emit('repetir')"
       />
-      <UButton
-        v-else
-        class="min-h-12 min-w-0 flex-1 justify-center"
+      <button
+        type="button"
+        :class="$style.ajustes"
+        :aria-label="t('Abrir opciones del visor')"
+        @click="menuAbierto = true"
+      >
+        <UIcon
+          name="i-lucide-sliders-horizontal"
+          class="size-5"
+        /><span>{{ t("Opciones") }}</span>
+      </button>
+    </div>
+    <div
+      v-if="!detectado"
+      class="flex items-center justify-between gap-3"
+    >
+      <p class="text-sm text-muted">
+        {{ t(activo ? 'Apunta a la imagen de esta estación.' : 'Activa la cámara para explorar.') }}
+      </p><UButton
+        icon="i-lucide-camera"
+        class="min-h-12 shrink-0"
         :loading="cargando"
         :disabled="cargando"
         @click="emit('iniciar')"
       >
-        {{ activo ? 'Reiniciar cámara' : pausado ? 'Reanudar cámara' : 'Iniciar cámara' }}
-      </UButton>
-      <details
-        v-if="detectado"
-        ref="menu"
-        @toggle="menuAbierto = !!menu?.open"
-      >
-        <summary
-          ref="resumen"
-          class="flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-slate-600 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        >
-          <UIcon
-            name="i-lucide-sliders-horizontal"
-            class="size-4"
-          />Menú
-        </summary>
-        <div class="absolute inset-x-0 bottom-[calc(100%+1rem)] max-h-[55dvh] space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-slate-600 bg-slate-950 p-3 text-white shadow-xl">
-          <div class="flex items-center justify-between gap-3">
-            <h2 class="font-semibold">
-              Explorar el modelo
-            </h2>
-            <UButton
-              icon="i-lucide-x"
-              color="neutral"
-              variant="ghost"
-              class="min-h-11 min-w-11 justify-center"
-              aria-label="Cerrar menú"
-              @click="cerrarMenu(true)"
-            />
-          </div>
-          <div
-            class="flex gap-2"
-            role="group"
-            aria-label="Acción con un dedo"
-          >
-            <UButton
-              class="min-h-11 flex-1 justify-center"
-              :aria-pressed="modoGesto === 'girar'"
-              :variant="modoGesto === 'girar' ? 'solid' : 'outline'"
-              @click="modoGesto = 'girar'"
-            >
-              Girar
-            </UButton>
-            <UButton
-              class="min-h-11 flex-1 justify-center"
-              :aria-pressed="modoGesto === 'mover'"
-              :variant="modoGesto === 'mover' ? 'solid' : 'outline'"
-              @click="modoGesto = 'mover'"
-            >
-              Mover
-            </UButton>
-          </div>
-          <p class="text-sm text-slate-300">
-            Un dedo para {{ modoGesto }}. Dos dedos para desplazar; pellizca para acercar o alejar.
-          </p>
-          <UButton
-            icon="i-lucide-scan"
-            color="neutral"
-            variant="soft"
-            class="min-h-11 w-full justify-center"
-            @click="emit('restablecer'); cerrarMenu(true)"
-          >
-            Restablecer vista
-          </UButton>
-          <div @click="cerrarMenu()">
-            <slot name="acciones" />
-          </div>
-          <UButton
-            icon="i-lucide-rotate-ccw"
-            color="neutral"
-            variant="outline"
-            class="min-h-11 w-full justify-center"
-            @click="reiniciar"
-          >
-            Reiniciar cámara
-          </UButton>
-        </div>
-      </details>
-      <UButton
-        color="neutral"
-        variant="soft"
-        class="min-h-12 justify-center rounded-xl px-3"
-        @click="solicitarSalida"
-      >
-        Salir
+        {{ t(activo ? 'Reiniciar cámara' : pausado ? 'Reanudar cámara' : 'Iniciar cámara') }}
       </UButton>
     </div>
+    <PanelDialogo
+      v-model="menuAbierto"
+      :titulo="t('Explora a tu manera')"
+      :etiqueta="t('Opciones del visor')"
+    >
+      <p class="mb-4 text-sm text-muted">
+        {{ t("La experiencia está pausada. Elige una herramienta y vuelve al modelo.") }}
+      </p>
+      <div
+        class="grid grid-cols-2 gap-3"
+        role="group"
+        :aria-label="t('Acción con un dedo')"
+      >
+        <button
+          type="button"
+          :class="[$style.herramienta, modoGesto === 'girar' && $style.elegida]"
+          :aria-pressed="modoGesto === 'girar'"
+          @click="seleccionarGesto('girar')"
+        >
+          <UIcon
+            name="i-lucide-rotate-3d"
+            class="size-7"
+          /><strong>{{ t("Girar") }}</strong><span>{{ t("Arrastra con un dedo") }}</span>
+        </button>
+        <button
+          type="button"
+          :class="[$style.herramienta, modoGesto === 'mover' && $style.elegida]"
+          :aria-pressed="modoGesto === 'mover'"
+          @click="seleccionarGesto('mover')"
+        >
+          <UIcon
+            name="i-lucide-move"
+            class="size-7"
+          /><strong>{{ t("Mover") }}</strong><span>{{ t("Desplaza el modelo") }}</span>
+        </button>
+      </div>
+      <p class="my-4 text-sm text-muted">
+        {{ t("Pellizca con dos dedos para acercar o alejar. También puedes desplazar con dos dedos.") }}
+      </p>
+      <UButton
+        icon="i-lucide-scan"
+        color="neutral"
+        variant="outline"
+        class="min-h-12 w-full justify-center"
+        @click="emit('restablecer'); menuAbierto = false"
+      >
+        {{ t("Restablecer vista") }}
+      </UButton>
+      <UButton
+        icon="i-lucide-camera"
+        color="neutral"
+        variant="ghost"
+        class="mt-2 min-h-12 w-full justify-center"
+        @click="reiniciar"
+      >
+        {{ t("Reiniciar cámara") }}
+      </UButton>
+      <div
+        class="mt-4 border-t border-default pt-4"
+        @click="menuAbierto = false"
+      >
+        <slot name="acciones" />
+      </div>
+    </PanelDialogo>
   </div>
 </template>
 
-<style scoped>
-summary::-webkit-details-marker { display: none; }
-details[open] > summary { background: #334155; }
+<style module>
+.controles { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.5rem; align-items: center; }
+.inactivo { grid-template-columns: 1fr; }
+.transporte { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.etapa { min-width: 0; flex: 1; text-align: center; line-height: 1.3; }
+.etapa > span { display: block; color: var(--ui-primary); font-size: .6rem; letter-spacing: .1em; font-weight: 700; margin-bottom: .25rem; }
+.etapa > strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .8rem; font-weight: 600; }
+.play { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 50%; color: var(--ui-bg); background: var(--ui-primary); cursor: pointer; }
+.narrador { display: flex; align-items: center; gap: .75rem; min-width: 0; border-left: 1px solid var(--ui-border); padding-left: 1.25rem; }
+.ajustes { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-height: 52px; min-width: 54px; font-size: .6rem; border-left: 1px solid var(--ui-border); padding-left: .6rem; cursor: pointer; }
+.herramienta { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 1.25rem .75rem; border: 1px solid var(--ui-border); border-radius: 1rem; cursor: pointer; }
+.herramienta > span:last-child { font-size: .75rem; color: var(--ui-text-muted); }
+.elegida { border-color: var(--ui-primary); background: color-mix(in srgb, var(--ui-primary) 8%, var(--ui-bg-elevated)); }
+@media (max-width: 760px) { .controles { grid-template-columns: 1fr; gap: .35rem; } .narrador { border-left: 0; border-top: 1px solid var(--ui-border); padding: .2rem 0 0; gap: .5rem; } .transporte { gap: .4rem; } }
+@media (max-height: 450px) and (orientation: landscape) { .controles { grid-template-columns: 1.1fr 1fr; gap: .75rem; } .narrador { border-top: 0; border-left: 1px solid var(--ui-border); padding: 0 0 0 .5rem; } .inactivo { grid-template-columns: 1fr; } }
 </style>
