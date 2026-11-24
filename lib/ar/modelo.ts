@@ -171,16 +171,17 @@ export function crearPresentacion(three: MotorThree, modelo: ModeloAr, contenedo
   let proyeccion: readonly number[] = []
   let fraccionAltura = 0.45
   let zoom = 1
+  let anclaje = config.anclaje
   const desplazamiento = { x: 0, y: 0 }
   const posicionar = () => {
-    const ancho = config.anclaje === 'camara' ? 2 * DISTANCIA_MODELO / (proyeccion[0] || 1) : 1
-    const alto = config.anclaje === 'camara' ? 2 * DISTANCIA_MODELO / (proyeccion[5] || 1) : 1
+    const ancho = anclaje === 'camara' ? 2 * DISTANCIA_MODELO / (proyeccion[0] || 1) : 1
+    const alto = anclaje === 'camara' ? 2 * DISTANCIA_MODELO / (proyeccion[5] || 1) : 1
     giro.position.set(desplazamiento.x * ancho, -desplazamiento.y * alto, 0)
   }
   const ajustar = () => {
     const { tamano, centro } = medida
     let escala = 0.9 / Math.max(tamano.x, tamano.y, tamano.z)
-    if (config.anclaje === 'camara') {
+    if (anclaje === 'camara') {
       const [px, py] = [proyeccion[0], proyeccion[5]]
       if (!px || !py) return
       escala = Math.min(2 * DISTANCIA_MODELO / px * 0.82 / Math.max(tamano.x, tamano.z),
@@ -197,6 +198,11 @@ export function crearPresentacion(three: MotorThree, modelo: ModeloAr, contenedo
     estado: secuencia.estado,
     reproducir: secuencia.reproducir,
     pausar: secuencia.pausar,
+    cambiarAnclaje(valor: PresentacionAr['anclaje']) {
+      anclaje = valor
+      ajustar()
+      posicionar()
+    },
     avanzar(delta: number, limite?: number) {
       const anterior = secuencia.estado().indice
       const estado = secuencia.avanzar(delta, limite)

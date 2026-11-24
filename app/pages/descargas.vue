@@ -72,13 +72,14 @@ onMounted(revisar)
   <div class="expedition-page space-y-8">
     <header class="max-w-2xl space-y-3">
       <p class="brand-kicker">
-        {{ t("Prepara hoy. Explora a tu ritmo.") }}
+        {{ t("Instalación y descargas") }}
       </p><h1 class="expedition-title">
-        {{ t("Lleva Angostura contigo.") }}
+        {{ t("Prepara tu visita.") }}
       </h1><p class="leading-relaxed text-muted">
         {{ t("Guarda los modelos, las imágenes de reconocimiento y las voces disponibles de Quibar. Después, el recorrido te acompaña aunque no tengas señal.") }}
       </p>
     </header>
+    <InstalarApp />
     <section
       :class="$style.paquete"
       :aria-label="t('Preparación del recorrido')"
@@ -178,7 +179,7 @@ onMounted(revisar)
     <section>
       <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-2xl font-bold">
-          {{ t("Tu equipaje de exploración") }}
+          {{ t("Estaciones guardadas") }}
         </h2><span class="state-label"><UIcon name="i-lucide-layers" />{{ t(descargadas) }} {{ t("/ 4 estaciones guardadas") }}</span>
       </div>
       <ul

@@ -4,30 +4,30 @@ export const estaciones = Object.freeze([
   Object.freeze({
     id: 1,
     nombre: 'Estación 1: Ciclo del Agua',
-    versionContenido: 1,
+    versionContenido: 2,
     urlGlb: 'https://assets.ambidiestro.dev/ar/Ciclo_del_agua_E1.glb',
-    urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion1.mind'
+    urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion1_qr.mind'
   }),
   Object.freeze({
     id: 2,
     nombre: 'Estación 2: Agua, Origen de la Vida',
-    versionContenido: 1,
+    versionContenido: 2,
     urlGlb: 'https://assets.ambidiestro.dev/ar/Estacion_evolutiva_E2.glb',
-    urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion2.mind'
+    urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion2_qr.mind'
   }),
   Object.freeze({
     id: 3,
     nombre: 'Estación 3: Los Peces',
-    versionContenido: 1,
+    versionContenido: 2,
     urlGlb: 'https://assets.ambidiestro.dev/ar/Pez_E3.glb',
-    urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion3.mind'
+    urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion3_qr.mind'
   }),
   Object.freeze({
     id: 4,
     nombre: 'Estación 4: Los Peces de la Cuenca del BioBío',
-    versionContenido: 1,
+    versionContenido: 2,
     urlGlb: 'https://assets.ambidiestro.dev/ar/Peces_E4.glb',
-    urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion4.mind'
+    urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion4_qr.mind'
   })
 ])
 
@@ -54,13 +54,13 @@ const etapasCicloAgua = Object.freeze([
 
 const etapasPez = Object.freeze([
   { nombre: 'Pez solo', segundo: 0 },
-  { nombre: 'Rostro', segundo: 30 },
-  { nombre: 'Ojos', segundo: 60 },
-  { nombre: 'Branquias', segundo: 90 },
-  { nombre: 'Aletas', segundo: 120 },
-  { nombre: 'Sistema digestivo', segundo: 150 },
-  { nombre: 'Sistema óseo', segundo: 180 },
-  { nombre: 'Pez solo', segundo: 210 }
+  { nombre: 'Rostro', segundo: 23 },
+  { nombre: 'Ojos', segundo: 45 },
+  { nombre: 'Branquias', segundo: 66 },
+  { nombre: 'Aletas', segundo: 90 },
+  { nombre: 'Sistema digestivo', segundo: 115 },
+  { nombre: 'Sistema óseo', segundo: 139 },
+  { nombre: 'Pez solo', segundo: 162 }
 ].map(etapa => Object.freeze(etapa)))
 
 const etapasEvolucion = Object.freeze([

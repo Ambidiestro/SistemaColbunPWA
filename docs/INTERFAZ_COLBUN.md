@@ -45,3 +45,15 @@ Se revisaron fotogramas de `inicio.mp4` y `visor.mp4` proporcionados por el usua
 La validación de interfaz usa una cámara simulada y el GLB real, con audio de prueba. Se comprueba la estabilidad del tamaño de la cámara al abrir modales, pausa/continuación, navegación de etapas, volumen, foco, Escape y salida con desafío pendiente. Las comprobaciones físicas en Android/iPhone siguen siendo necesarias tras desplegar.
 
 Validación final: 63 pruebas automatizadas aprobadas; revisión de interfaz en 320, 393, 800 y 1366 píxeles sin errores de aplicación. El paquete de producción se generó en una carpeta temporal porque Windows bloqueó la carpeta .output habitual. Los 72 iconos de la interfaz se incluyen en el paquete local mediante el escaneo de app y shared, para evitar depender de la API de iconos sin conexión.
+
+## Ajustes para los QR del 24 de noviembre de 2026
+
+- Después del primer reconocimiento, **Fijo en pantalla / Seguir QR** permite cambiar de anclaje conservando la etapa, el tiempo de animación y la pausa. Fijo en pantalla permite apartar la cámara; no representa un anclaje al suelo mediante SLAM.
+- El seguimiento usa `filterMinCF: 0.001`, `filterBeta: 100`, `warmupTolerance: 3` y `missTolerance: 8`, además de interpolación de posición y rotación. Conserva la última pose durante 1,2 segundos de pérdida y después pausa hasta recuperar el QR. Esa retención no calcula una posición real cuando el QR deja de verse. Los valores se deben confirmar con los impresos y teléfonos reales.
+- El catálogo usa `targets_estacion1_qr.mind` a `targets_estacion4_qr.mind`, versión de contenido 2. Se migran solo las cuatro URLs antiguas conocidas al leer catálogos locales o publicados; las URLs personalizadas del CMS se conservan. No se modifica MySQL.
+- El QR de instalación debe dirigir a **https://web2.ambidiestro.dev/descargas**. La tarjeta inicial explica cómo instalar en Android/iPhone y recuerda preparar el recorrido. Los cuatro QR de estación mantienen las rutas `/estacion/1` a `/estacion/4`.
+- Inicio: jerarquía y acentos de color consistentes. Privacidad: descripción de cámara, almacenamiento local, telemetría y formulario opcional ajustada al funcionamiento implementado, en español e inglés. El correo existente se conserva por indicación del usuario, pero su autorización aún no está confirmada.
+
+Antes de presentar: desplegar los cambios, actualizar la PWA y pulsar **Preparar todo el recorrido** con conexión para guardar los nuevos targets. Comprobar en cada QR impreso la detección, los dos anclajes, la pérdida breve y la recuperación; después repetir en modo avión. La revisión automatizada con cámara simulada no valida la calidad de reconocimiento ni el jitter en terreno.
+
+Referencia de ajustes: [configuración oficial de MindAR](https://hiukim.github.io/mind-ar-js-doc/quick-start/tracking-config/).

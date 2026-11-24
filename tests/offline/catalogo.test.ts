@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, mock, test } from 'node:test'
-import { activarCatalogo, leerCatalogoLocal, obtenerCatalogoPublicado } from '../../lib/offline/catalogo.ts'
+import { activarCatalogo, leerCatalogoLocal, obtenerCatalogoPublicado, actualizarTargetsQr } from '../../lib/offline/catalogo.ts'
 import { estaciones } from '../../shared/estaciones.ts'
 import { recursosDeEstacion } from '../../shared/narraciones.ts'
 
@@ -83,4 +83,14 @@ test('un timeout de API vuelve al catálogo estático aunque exista una publicac
 test('un catálogo local corrupto utiliza las cuatro estaciones estáticas', async () => {
   await abrir('angostura-catalogo-v1').put('/__catalogo/actual', new Response('json roto'))
   assert.deepEqual(await leerCatalogoLocal(), estaciones)
+})
+
+test('migra los targets retirados en caché y API, sin sobrescribir targets propios del CMS', async () => {
+  const antiguos = estaciones.map(e => ({ ...e, versionContenido: 1, urlMind: `https://assets.ambidiestro.dev/ar/targets_estacion${e.id}.mind` }))
+  await abrir('angostura-catalogo-v1').put('/__catalogo/actual', Response.json(antiguos))
+  mock.method(globalThis, 'fetch', async () => Response.json(antiguos))
+  assert.deepEqual(await leerCatalogoLocal(), estaciones)
+  assert.deepEqual(await obtenerCatalogoPublicado(), estaciones)
+  const propio = [{ ...estaciones[0]!, versionContenido: 8, urlMind: 'https://assets.ambidiestro.dev/ar/target-personalizado.mind' }]
+  assert.deepEqual(actualizarTargetsQr(propio), propio)
 })

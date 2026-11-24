@@ -9,6 +9,7 @@ import { narracionDeEtapa } from '~~/shared/narraciones'
 import { limiteReproduccion, type EstadoVoz } from '~~/lib/ar/reproduccion'
 import { prepararInformacion, type MotorInformacion } from '~~/lib/ar/informacion'
 import { fichaDeEtapa } from '~~/shared/informacion'
+import { crearSeguimiento, CONFIG_SEGUIMIENTO, type MotorSeguimiento } from '~~/lib/ar/seguimiento'
 
 const { t, idioma } = useIdioma()
 
@@ -53,6 +54,7 @@ type Escena = HTMLElement & {
   }
 }
 type Ancla = HTMLElement & {
+  object3D: ObjetoAr
   components: { 'mindar-image-target': {
     setupMarker: (dimensions: number[]) => void
     updateWorldMatrix: (matrix: number[] | null) => void
@@ -85,6 +87,7 @@ type Sesion = {
   reanudarAlDetectar?: boolean
   informacion?: ReturnType<typeof prepararInformacion>
   framePunto?: number
+  cambiarAnclaje?: (modo: 'camara' | 'marcador') => void
 }
 
 const superficie = ref<HTMLDivElement>()
@@ -104,13 +107,16 @@ const reproduciendo = ref(false)
 const revisionRelato = ref(0)
 const voz = ref<EstadoVoz>('sin-audio')
 const modoGesto = ref<'girar' | 'mover'>('girar')
+const modoAnclaje = ref<'camara' | 'marcador'>(configuracion.value?.anclaje ?? 'camara')
+const reconocida = ref(false)
+const recuperando = ref(false)
 const cargando = computed(() => estado.value === 'cargando')
 const activo = computed(() => ['buscando', 'detectado'].includes(estado.value))
 const estadoTexto = computed(() => ({
   listo: 'Activa la cámara para comenzar.',
   cargando: 'Preparando el modelo y la cámara…',
-  buscando: `Buscando estación ${props.idEstacion} / target…`,
-  detectado: `Estación ${props.idEstacion} detectada`,
+  buscando: 'Apunta al QR de esta estación',
+  detectado: modoAnclaje.value === 'camara' ? 'Puedes apartar la cámara del QR' : recuperando.value ? 'Recuperando el QR…' : 'Sigue el QR con la cámara',
   pausado: 'Cámara apagada. Puedes reanudar la experiencia.',
   error: mensaje.value
 })[estado.value])
@@ -227,6 +233,8 @@ async function iniciar() {
   const { signal } = actual.abort
   const id = idActivo.value
   const config = configuracion.value
+  reconocida.value = false
+  recuperando.value = false
   estado.value = 'cargando'
   mensaje.value = ''
   aviso.value = ''
@@ -254,7 +262,7 @@ async function iniciar() {
     scene.setAttribute('gltf-model', 'dracoDecoderPath:; basisTranscoderPath:; meshoptDecoderPath:')
     scene.setAttribute('inspector', 'url:')
     scene.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1'
-    const camera = document.createElement('a-camera')
+    const camera = document.createElement('a-camera') as HTMLElement & { object3D: ObjetoAr }
     camera.setAttribute('position', '0 0 0')
     camera.setAttribute('look-controls', 'enabled: false')
     camera.setAttribute('wasd-controls', 'enabled: false')
@@ -264,7 +272,7 @@ async function iniciar() {
     const entity = document.createElement('a-entity')
     const contenedor = document.createElement('a-entity') as HTMLElement & { object3D: ObjetoAr }
     contenedor.append(entity)
-    if (config.anclaje === 'camara') {
+    if (modoAnclaje.value === 'camara') {
       contenedor.setAttribute('visible', 'false')
       contenedor.setAttribute('position', `0 0 -${DISTANCIA_MODELO}`)
       camera.append(contenedor)
@@ -288,9 +296,10 @@ async function iniciar() {
     await modelLoaded
     signal.throwIfAborted()
     if (!modelo) throw new Error('No se pudo leer la escena del GLB.')
-    const three = (window as unknown as { AFRAME: { THREE: MotorThree & MotorInformacion } }).AFRAME.THREE
+    const three = (window as unknown as { AFRAME: { THREE: MotorThree & MotorInformacion & MotorSeguimiento } }).AFRAME.THREE
+    const seguimiento = crearSeguimiento(three)
     actual.informacion = prepararInformacion(three, modelo, id)
-    actual.presentacion = crearPresentacion(three, modelo, contenedor.object3D, config)
+    actual.presentacion = crearPresentacion(three, modelo, contenedor.object3D, { ...config, anclaje: modoAnclaje.value })
     etapas.value = actual.presentacion.etapas
     aviso.value = actual.presentacion.aviso
 
@@ -311,10 +320,10 @@ async function iniciar() {
     }).MINDAR.IMAGE
     const controller = new Controller({
       inputWidth: video.videoWidth, inputHeight: video.videoHeight, maxTrack: 1,
-      filterMinCF: 0.001, filterBeta: 1000,
+      ...CONFIG_SEGUIMIENTO,
       onUpdate: (data: Actualizacion) => {
         if (!signal.aborted && data.type === 'updateMatrix' && data.targetIndex === 0) {
-          anchor.components['mindar-image-target'].updateWorldMatrix(data.worldMatrix ?? null)
+          seguimiento.recibir(data.worldMatrix ?? null, performance.now())
         }
       }
     })
@@ -337,7 +346,7 @@ async function iniciar() {
       scene.camera.updateProjectionMatrix()
       const proyeccion = scene.camera.projectionMatrix.elements
       // La cámara y el modelo ocupan un área distinta del panel de lectura.
-      if (config.anclaje === 'camara') contenedor.object3D.position.y = 0
+      if (modoAnclaje.value === 'camara') contenedor.object3D.position.y = 0
       actual.presentacion?.resize(proyeccion, 0.9)
     }
     actual.resize = new ResizeObserver(resize)
@@ -345,9 +354,36 @@ async function iniciar() {
     if (cabecera.value) actual.resize.observe(cabecera.value)
     if (panel.value) actual.resize.observe(panel.value)
     resize()
+    actual.cambiarAnclaje = (modo) => {
+      const enPantalla = modo === 'camara'
+      const disponible = !!seguimiento.leer(performance.now()).matriz
+      const continuar = reproduciendo.value || actual.reanudarAlDetectar
+      ;(enPantalla ? camera : anchor).object3D.add(contenedor.object3D)
+      contenedor.object3D.position.set(0, 0, enPantalla ? -DISTANCIA_MODELO : 0)
+      contenedor.object3D.visible = !!actual.reconocida
+      actual.presentacion!.cambiarAnclaje(modo)
+      if (actual.reconocida) {
+        estado.value = enPantalla || disponible ? 'detectado' : 'buscando'
+        if (estado.value === 'buscando') {
+          actual.reanudarAlDetectar = continuar
+          establecerReproduccion(false)
+        } else if (continuar) {
+          actual.reanudarAlDetectar = false
+          establecerReproduccion(true, false)
+        }
+      }
+      resize()
+    }
     let ultimoPunto = 0
+    let aplicada: number[] | null = null
     const seguirPunto = (ahora: number) => {
       if (signal.aborted) return
+      const lectura = seguimiento.leer(ahora)
+      recuperando.value = lectura.recuperando
+      if (lectura.matriz !== aplicada) {
+        aplicada = lectura.matriz
+        anchor.components['mindar-image-target'].updateWorldMatrix(aplicada)
+      }
       if (ahora - ultimoPunto >= 50) {
         ultimoPunto = ahora
         const area = superficie.value
@@ -360,11 +396,10 @@ async function iniciar() {
     actual.framePunto = requestAnimationFrame(seguirPunto)
     anchor.addEventListener('targetFound', () => {
       estado.value = 'detectado'
-      if (config.anclaje === 'camara') {
+      if (modoAnclaje.value === 'camara') {
         contenedor.object3D.visible = true
-        // Tras reconocerlo, la exploración no necesita seguir procesando fotogramas.
-        controller.stopProcessVideo()
       }
+      reconocida.value = true
       if (!actual.reconocida) {
         actual.reconocida = true
         prepararRelato()
@@ -374,7 +409,7 @@ async function iniciar() {
       emit('detectado', id)
     }, { signal })
     anchor.addEventListener('targetLost', () => {
-      if (config.anclaje === 'camara') return
+      if (modoAnclaje.value === 'camara') return
       actual.reanudarAlDetectar = reproduciendo.value
       establecerReproduccion(false)
       estado.value = 'buscando'
@@ -396,7 +431,7 @@ async function iniciar() {
 }
 
 function prepararRelato() {
-  voz.value = narracionDeEtapa({ id: props.idEstacion, urlGlb: props.urlGlb }, etapaActual.value)
+  voz.value = narracionDeEtapa({ id: props.idEstacion, urlGlb: props.urlGlb }, etapaActual.value, undefined, idioma.value)
     ? 'cargando'
     : 'sin-audio'
 }
@@ -504,6 +539,7 @@ watch(() => [route.params.id, props.idEstacion, props.urlGlb, props.urlMind], ()
   detener()
   estado.value = 'listo'
 })
+watch(modoAnclaje, modo => sesion?.cambiarAnclaje?.(modo))
 onBeforeUnmount(() => {
   eventos.abort()
   detener()
@@ -523,7 +559,7 @@ onBeforeUnmount(() => {
       <div class="min-w-0 flex-1">
         <p class="brand-kicker">
           {{ t("Angostura AR") }}
-        </p><h1 class="text-base font-bold">
+        </p><h1 class="text-sm font-bold whitespace-nowrap sm:text-base">
           {{ t("Estación") }} {{ t(idEstacion) }}
         </h1>
       </div>
@@ -570,6 +606,27 @@ onBeforeUnmount(() => {
       >
         <span :class="estado === 'detectado' && $style.detectada" />{{ t(estadoTexto) }}
       </p>
+      <div
+        v-if="activo && reconocida"
+        :class="$style.anclaje"
+        role="group"
+        :aria-label="t('Posición del modelo')"
+      >
+        <button
+          type="button"
+          :aria-pressed="modoAnclaje === 'camara'"
+          @click="modoAnclaje = 'camara'"
+        >
+          <UIcon name="i-lucide-smartphone" />{{ t('Fijo en pantalla') }}
+        </button>
+        <button
+          type="button"
+          :aria-pressed="modoAnclaje === 'marcador'"
+          @click="modoAnclaje = 'marcador'"
+        >
+          <UIcon name="i-lucide-scan-line" />{{ t('Seguir QR') }}
+        </button>
+      </div>
       <button
         v-if="punto && ficha && estado === 'detectado'"
         type="button"
@@ -595,7 +652,7 @@ onBeforeUnmount(() => {
           {{ t("Una nueva forma de mirar") }}
         </h2>
         <p class="mt-3 max-w-sm text-sm leading-relaxed text-slate-300">
-          {{ t("Activa la cámara y apunta a la imagen de la estación. Después podrás girar el modelo y explorar sus detalles.") }}
+          {{ t("Activa la cámara y encuadra el QR completo, con buena luz y sin reflejos. Tras reconocerlo, elige Fijo en pantalla o Seguir QR.") }}
         </p>
         <p class="mt-5 max-w-sm text-xs text-slate-400">
           {{ t("La cámara se procesa en tu dispositivo. No enviamos imágenes.") }}
@@ -681,17 +738,20 @@ onBeforeUnmount(() => {
 </template>
 
 <style module>
-.visor { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--ui-bg); color: var(--ui-text); }
+.visor { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--ui-bg); color: var(--ui-text); }
 .cabecera { display: flex; align-items: center; gap: .6rem; padding: .65rem 1rem; border-bottom: 1px solid var(--ui-border); background: var(--ui-bg-elevated); }
 .salir { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-width: 44px; min-height: 44px; font-size: .6rem; cursor: pointer; }
 .escenario { position: relative; overflow: hidden; background: #0b1c29; }
 .estado { position: absolute; top: .75rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .4rem; max-width: calc(100% - 1.5rem); padding: .4rem .75rem; background: #071d2de6; color: white; font-size: .7rem; border: 1px solid #ffffff30; border-radius: 2rem; pointer-events: none; white-space: nowrap; }
 .estado > span { width: 6px; height: 6px; border-radius: 50%; background: #ff8031; flex-shrink: 0; }
 .estado > .detectada { background: #8bbb2f; }
+.anclaje { position: absolute; z-index: 4; left: 50%; top: 3.25rem; transform: translateX(-50%); display: flex; max-width: calc(100% - 1rem); padding: 3px; border: 1px solid #ffffff40; border-radius: .85rem; background: #071d2deb; box-shadow: 0 3px 12px #0002; }
+.anclaje button { display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 44px; padding: .5rem .65rem; border-radius: .65rem; font-size: .75rem; font-weight: 700; color: white; white-space: nowrap; cursor: pointer; }
+.anclaje button[aria-pressed="true"] { background: #bcefff; color: #073e54; }
 .punto { position: absolute; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; transform: translate(-50%, -50%); border: 2px solid white; border-radius: 50%; background: #006e8e; color: white; box-shadow: 0 0 0 5px #00b2e64a, 0 3px 14px #0007; cursor: pointer; }
 .espera { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; text-align: center; color: white; overflow-y: auto; }
 .escaner { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 1.5rem; border: 1px solid #00b2e650; background: #00b2e612; color: #73d6f2; }
 .panel { width: 100%; padding: .65rem max(1rem, calc((100% - 1100px) / 2)); background: var(--ui-bg-elevated); border-top: 1px solid var(--ui-border); }
-@media (max-width: 760px) { .cabecera { padding: .5rem .75rem; } .panel { padding: .5rem .75rem; } }
+@media (max-width: 760px) { .cabecera { padding: .5rem .75rem; gap: .35rem; } .panel { padding: .5rem .75rem; } }
 @media (max-height: 450px) and (orientation: landscape) { .cabecera { padding: .25rem .75rem; } .cabecera > div:first-child { display: flex; align-items: center; gap: .75rem; } .panel { padding: .25rem .75rem; } .espera { padding: .5rem; } .escaner { display: none; } .espera h2 { margin-top: 0; font-size: 1.1rem; } .espera p { margin-top: .35rem; } }
 </style>

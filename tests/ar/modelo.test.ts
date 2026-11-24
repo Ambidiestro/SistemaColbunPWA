@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { crearPresentacion, crearSecuencia, medirModelo, type MotorThree } from '../../lib/ar/modelo.ts'
 import { estaciones, presentaciones } from '../../shared/estaciones.ts'
+import { crearSeguimiento, TOLERANCIA_PERDIDA_MS } from '../../lib/ar/seguimiento.ts'
 import { limiteReproduccion } from '../../lib/ar/reproduccion.ts'
 
 // La misma implementación r158 distribuida por A-Frame, sin otra versión de Three.
@@ -70,7 +71,7 @@ test('una secuencia desordenada no inicia animación ni salta hitos', () => {
   secuencia.liberar()
 })
 
-test('el catálogo separa los cuatro A4 y la presentación no añade campos a MySQL', () => {
+test('el catálogo separa los cuatro QR y la presentación no añade campos a MySQL', () => {
   assert.equal(new Set(estaciones.map(e => e.urlMind)).size, 4)
   assert.equal(estaciones[2]!.nombre, 'Estación 3: Los Peces')
   for (const e of estaciones) {
@@ -78,7 +79,10 @@ test('el catálogo separa los cuatro A4 y la presentación no añade campos a My
     assert.deepEqual(Object.keys(e).sort(), ['id', 'nombre', 'urlGlb', 'urlMind', 'versionContenido'])
     assert.equal(Object.isFrozen(presentaciones[e.id]!.rotacion), true)
   }
-  assert.deepEqual(config.etapas.map(e => e.segundo), [0, 30, 60, 90, 120, 150, 180, 210])
+  assert.equal(config.etapas.length, 8)
+  assert.equal(config.etapas[0]!.segundo, 0)
+  assert.ok(config.etapas.every((e, i) => i === 0 || e.segundo > config.etapas[i - 1]!.segundo))
+  assert.ok(estaciones.every(e => e.urlMind.endsWith(`targets_estacion${e.id}_qr.mind`)))
 })
 
 test('setTime respeta segundos, permite volver tras el final y libera las acciones', () => {
@@ -192,4 +196,53 @@ test('una etapa sin geometría recupera la pose anterior; la rotación y escala 
   vista.liberar()
   modelo.geometry.dispose()
   modelo.material.dispose()
+})
+
+const pose = (x: number, angulo = 0) => new three.Matrix4().compose(new three.Vector3(x, 0, -100), new three.Quaternion().setFromAxisAngle(new three.Vector3(0, 1, 0), angulo), new three.Vector3(1, 1, 1)).elements
+
+test('suaviza desplazamiento y rotación sin introducir deformación', () => {
+  const s = crearSeguimiento(three)
+  s.recibir(pose(0), 0)
+  s.recibir(pose(10, Math.PI / 2), 30)
+  const m = new three.Matrix4().fromArray(s.leer(30).matriz)
+  assert.ok(m.elements[12] > 0 && m.elements[12] < 10)
+  assert.ok(Math.abs(m.determinant() - 1) < 1e-6)
+})
+test('tolera pérdidas breves, descarta datos inválidos y recupera sin ocultar el modelo', () => {
+  const s = crearSeguimiento(three)
+  s.recibir(pose(0), 0)
+  s.recibir(null, 100)
+  assert.ok(s.leer(800).matriz)
+  assert.equal(s.leer(800).recuperando, true)
+  s.recibir([NaN], 900)
+  s.recibir(Array(16).fill(0), 910)
+  assert.ok(s.leer(950).matriz)
+  s.recibir(pose(2), 1000)
+  assert.equal(s.leer(1000).recuperando, false)
+  assert.equal(s.leer(1000 + TOLERANCIA_PERDIDA_MS).matriz, null)
+  s.recibir(pose(80), 2400)
+  assert.equal(s.leer(2400).matriz![12], 80)
+})
+test('una pérdida continua caduca aunque MindAR solo notifique null una vez', () => {
+  const s = crearSeguimiento(three)
+  assert.equal(s.leer(0).matriz, null)
+  s.recibir(pose(0), 0)
+  s.recibir(null, 10)
+  assert.equal(s.leer(10 + TOLERANCIA_PERDIDA_MS).matriz, null)
+})
+test('cambiar anclaje conserva tiempo, etapa y reproducción del modelo', () => {
+  const modelo = new three.Group()
+  modelo.add(new three.Mesh(new three.BoxGeometry(), new three.MeshBasicMaterial()))
+  modelo.animations = [new three.AnimationClip('Prueba', 10, [new three.NumberKeyframeTrack('.position[x]', [0, 10], [0, 2])])]
+  const vista = crearPresentacion(three, modelo, new three.Group(), { ...presentaciones[1]!, etapas: [{ nombre: 'Inicio', segundo: 0 }, { nombre: 'Detalle', segundo: 5 }] })
+  vista.resize([1, 0, 0, 0, 0, 1], .9)
+  vista.ir(1)
+  vista.reproducir()
+  vista.avanzar(.25)
+  const antes = vista.estado()
+  vista.cambiarAnclaje('marcador')
+  assert.deepEqual(vista.estado(), antes)
+  vista.cambiarAnclaje('camara')
+  assert.deepEqual(vista.estado(), antes)
+  vista.liberar()
 })

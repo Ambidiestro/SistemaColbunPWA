@@ -6,7 +6,7 @@ const route = useRoute()
 
 <template>
   <div
-    v-if="$pwa && !route.path.startsWith('/estacion/')"
+    v-if="$pwa && !route.path.startsWith('/estacion/') && route.path !== '/descargas'"
     class="flex flex-wrap gap-2"
   >
     <UButton

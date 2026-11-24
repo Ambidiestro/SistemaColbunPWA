@@ -140,7 +140,7 @@ watch(menuAbierto, (valor) => {
       class="flex items-center justify-between gap-3"
     >
       <p class="text-sm text-muted">
-        {{ t(activo ? 'Apunta a la imagen de esta estación.' : 'Activa la cámara para explorar.') }}
+        {{ t(activo ? 'Apunta al QR completo de esta estación.' : 'Activa la cámara para explorar.') }}
       </p><UButton
         icon="i-lucide-camera"
         class="min-h-12 shrink-0"
@@ -219,7 +219,7 @@ watch(menuAbierto, (valor) => {
 </template>
 
 <style module>
-.controles { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.5rem; align-items: center; }
+.controles { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
 .inactivo { grid-template-columns: 1fr; }
 .transporte { display: flex; align-items: center; gap: .6rem; min-width: 0; }
 .etapa { min-width: 0; flex: 1; text-align: center; line-height: 1.3; }
@@ -231,6 +231,6 @@ watch(menuAbierto, (valor) => {
 .herramienta { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 1.25rem .75rem; border: 1px solid var(--ui-border); border-radius: 1rem; cursor: pointer; }
 .herramienta > span:last-child { font-size: .75rem; color: var(--ui-text-muted); }
 .elegida { border-color: var(--ui-primary); background: color-mix(in srgb, var(--ui-primary) 8%, var(--ui-bg-elevated)); }
-@media (max-width: 760px) { .controles { grid-template-columns: 1fr; gap: .35rem; } .narrador { border-left: 0; border-top: 1px solid var(--ui-border); padding: .2rem 0 0; gap: .5rem; } .transporte { gap: .4rem; } }
+@media (max-width: 760px) { .controles { grid-template-columns: minmax(0, 1fr); gap: .35rem; } .narrador { border-left: 0; border-top: 1px solid var(--ui-border); padding: .2rem 0 0; gap: .5rem; } .transporte { gap: .4rem; } }
 @media (max-height: 450px) and (orientation: landscape) { .controles { grid-template-columns: 1.1fr 1fr; gap: .75rem; } .narrador { border-top: 0; border-left: 1px solid var(--ui-border); padding: 0 0 0 .5rem; } .inactivo { grid-template-columns: 1fr; } }
 </style>

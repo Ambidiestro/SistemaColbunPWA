@@ -15,7 +15,7 @@ const completada = (id: number) => secuencia.value.completadas.some(estacion => 
     <section :class="$style.portada">
       <div :class="$style.introduccion">
         <p class="brand-kicker">
-          {{ t("Naturaleza · Aprendizaje · Exploración") }}
+          {{ t("Parque Angostura · Recorrido interactivo") }}
         </p>
         <h1 :class="$style.titulo">
           {{ t("Mira de cerca.") }}<br><span>{{ t("Descubre Angostura.") }}</span>
@@ -90,7 +90,7 @@ const completada = (id: number) => secuencia.value.completadas.some(estacion => 
           <p class="brand-kicker mb-2">
             {{ t("Elige tu siguiente descubrimiento") }}
           </p><h2 class="text-2xl font-bold tracking-tight sm:text-3xl">
-            {{ t("Cuatro miradas al mundo natural") }}
+            {{ t("Explora las cuatro estaciones") }}
           </h2>
         </div>
         <p class="max-w-xs text-sm leading-relaxed text-muted">
@@ -189,23 +189,23 @@ const completada = (id: number) => secuencia.value.completadas.some(estacion => 
 </template>
 
 <style module>
-.portada { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 3rem; }
+.portada { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 2rem; padding: clamp(1.25rem, 3vw, 2.5rem); border-radius: 1.5rem; background: linear-gradient(130deg, color-mix(in srgb, var(--brand-blue) 13%, var(--ui-bg-elevated)), var(--ui-bg-elevated) 65%); border: 1px solid color-mix(in srgb, var(--brand-blue) 35%, var(--ui-border)); border-top: 5px solid var(--brand-blue); }
 .introduccion { display: grid; gap: 1.35rem; }
 .titulo { font-size: clamp(2rem, 4.2vw, 3.5rem); line-height: 1.07; font-weight: 750; letter-spacing: -.045em; text-wrap: balance; }
 .titulo span { color: var(--ui-primary); }
-.paisaje { position: relative; padding: .7rem; border: 1px solid var(--ui-border); border-radius: 1.25rem; background: var(--ui-bg-elevated); transform: rotate(1deg); }
+.paisaje { position: relative; padding: .7rem; border: 1px solid var(--ui-border); border-radius: 1.25rem; background: var(--ui-bg-elevated); }
 .paisaje svg { width: 100%; height: auto; border-radius: .75rem; }
 .paisaje figcaption { display: flex; gap: .75rem; padding: .85rem .2rem .2rem; font-size: .7rem; color: var(--ui-text-muted); }
 .paisaje figcaption span { font-weight: 700; color: var(--ui-primary); }
-.ruta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem; border-block: 1px solid var(--ui-border); }
+.ruta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem; border: 1px solid var(--ui-border); border-left: 4px solid var(--brand-green); border-radius: 1rem; background: color-mix(in srgb, var(--brand-green) 8%, var(--ui-bg-elevated)); }
 .pasos { display: flex; gap: 1rem; }
 .paso { display: grid; place-items: center; position: relative; width: 34px; height: 34px; border: 1px solid var(--ui-border); border-radius: 50%; background: var(--ui-bg-elevated); font-size: .8rem; font-weight: 700; }
 .paso:not(:last-child)::after { content: ''; width: 1rem; height: 1px; background: var(--ui-border); position: absolute; left: 100%; }
 .completo { background: var(--ui-primary); color: var(--ui-bg); }
 .siguiente { outline: 2px solid var(--ui-primary); outline-offset: 3px; }
 .estaciones { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-.tarjeta { display: flex; overflow: hidden; border: 1px solid var(--ui-border); border-radius: 1rem; background: var(--ui-bg-elevated); }
-.ilustracion { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: center; width: 100px; flex-shrink: 0; padding: 1.5rem .75rem; background: color-mix(in srgb, var(--acento) 16%, var(--ui-bg-elevated)); }
+.tarjeta { display: flex; overflow: hidden; border: 1px solid var(--ui-border); border-top: 4px solid var(--acento); border-radius: 1rem; background: var(--ui-bg-elevated); box-shadow: 0 4px 14px #073e5405; }
+.ilustracion { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: center; width: 100px; flex-shrink: 0; padding: 1.5rem .75rem; background: color-mix(in srgb, var(--acento) 25%, var(--ui-bg-elevated)); }
 .ilustracion > span:first-child { width: 3rem; height: 3rem; color: var(--ui-text); }
 .ilustracion > span:last-child { font-size: 2.5rem; font-weight: 750; color: color-mix(in srgb, var(--acento) 60%, var(--ui-text)); opacity: .65; }
 .detalle { display: flex; flex-direction: column; padding: 1.5rem; min-width: 0; flex: 1; }
@@ -213,5 +213,5 @@ const completada = (id: number) => secuencia.value.completadas.some(estacion => 
 .detalle > p { margin-bottom: 1.25rem; }
 .guia { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; padding: 1.75rem; background: var(--ui-bg-elevated); border-radius: 1rem; border: 1px solid var(--ui-border); }
 @media (max-width: 900px) { .portada { gap: 1.5rem; } .ilustracion { width: 68px; } .detalle { padding: 1rem; } .guia { grid-template-columns: 1fr; } }
-@media (max-width: 639px) { .portada, .estaciones { grid-template-columns: 1fr; } .paisaje { margin-top: .25rem; transform: none; } .paisaje svg { max-height: 200px; object-fit: cover; } .ruta { padding: 1.25rem 0; } .ruta > div:first-child { width: 100%; } .guia { padding: 1.25rem; } }
+@media (max-width: 639px) { .portada, .estaciones { grid-template-columns: 1fr; } .paisaje { margin-top: .25rem; transform: none; } .paisaje svg { max-height: 200px; object-fit: cover; } .ruta { padding: 1.25rem 1rem; } .ruta > div:first-child { width: 100%; } .guia { padding: 1.25rem; } }
 </style>

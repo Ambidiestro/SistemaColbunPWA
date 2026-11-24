@@ -8,11 +8,18 @@ import { CACHE_RECURSOS } from '../../shared/recursos.ts'
 const CACHE = 'angostura-catalogo-v1'
 const CLAVE = '/__catalogo/actual'
 
+// Migrar únicamente los cuatro targets retirados; respetar recursos propios del CMS.
+export function actualizarTargetsQr(datos: readonly Estacion[]): Estacion[] {
+  return datos.map(e => e.urlMind === `https://assets.ambidiestro.dev/ar/targets_estacion${e.id}.mind`
+    ? { ...e, urlMind: estaciones.find(inicial => inicial.id === e.id)!.urlMind, versionContenido: Math.max(2, e.versionContenido) }
+    : { ...e })
+}
+
 export async function leerCatalogoLocal(): Promise<Estacion[]> {
   try {
     const cache = await caches.open(CACHE)
     const respuesta = await cache.match(CLAVE)
-    if (respuesta) return validarCatalogo(await respuesta.json())
+    if (respuesta) return actualizarTargetsQr(validarCatalogo(await respuesta.json()))
   } catch { /* Un catálogo local ilegible no bloquea el catálogo incluido en la PWA. */ }
   return validarCatalogo(estaciones)
 }
@@ -24,7 +31,7 @@ export async function obtenerCatalogoPublicado(): Promise<Estacion[]> {
       credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(3000)
     })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    return validarCatalogo(await response.json())
+    return actualizarTargetsQr(validarCatalogo(await response.json()))
   } catch {
     // No se mezcla con URLs antiguas de MySQL ni del catálogo persistido.
     return validarCatalogo(estaciones)
@@ -32,7 +39,7 @@ export async function obtenerCatalogoPublicado(): Promise<Estacion[]> {
 }
 
 export async function activarCatalogo(datos: readonly Estacion[]) {
-  const catalogo = validarCatalogo(datos)
+  const catalogo = actualizarTargetsQr(validarCatalogo(datos))
   for (const url of new Set(catalogo.flatMap(e => recursosDeEstacion(e).map(r => r.url)))) {
     if (!await buscarRecursoGuardado(url, CACHE_RECURSOS)) throw new Error('Descarga incompleta: se conserva el catálogo anterior.')
   }
