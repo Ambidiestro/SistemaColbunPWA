@@ -29,7 +29,7 @@ export type ObjetoAr = {
   boundingBox?: Caja | null
   computeBoundingBox?: () => void
 }
-export type ClipAr = { name: string, duration: number }
+export type ClipAr = { name: string, duration: number, tracks?: { name: string }[] }
 export type ModeloAr = ObjetoAr & { animations?: ClipAr[] }
 type Accion = { clampWhenFinished: boolean, reset: () => Accion, play: () => Accion, setLoop: (modo: number, repeticiones: number) => Accion }
 type Mixer = {
@@ -46,17 +46,29 @@ export type MotorThree = {
   Box3: new () => Caja
   Vector3: new () => Vector
   AnimationMixer: new (modelo: ModeloAr) => Mixer
+  AnimationClip: new (nombre: string, duracion: number, pistas: { name: string }[]) => ClipAr
   LoopOnce: number
+  LoopRepeat: number
 }
 
 export const DISTANCIA_MODELO = 250
 
 export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: PresentacionAr) {
   const disponibles = (modelo.animations ?? []).filter(clip => Number.isFinite(clip.duration) && clip.duration > 0)
-  const clips = config.clips?.length
+  const seleccionados = config.clips?.length
     ? disponibles.filter(clip => config.clips!.includes(clip.name))
     : disponibles.slice(0, 1)
-  const seleccionInvalida = config.clips?.some(nombre => !clips.some(clip => clip.name === nombre))
+  const patron = config.movimientoContinuo === 'agua'
+    ? /^(Gota_|Hielo_|Flujo_Rio_|Infiltracion_\d|Aporte_Base_|Evaporacion_simbolica_)/u
+    : config.movimientoContinuo === 'peces' ? /^Espina_/u : /$a/u
+  const ciclos: ClipAr[] = []
+  const clips = seleccionados.map((clip) => {
+    const movimiento = clip.tracks?.filter(pista => patron.test(pista.name)) ?? []
+    if (!movimiento.length) return clip
+    ciclos.push(new three.AnimationClip(`${clip.name}_movimiento`, clip.duration, movimiento))
+    return new three.AnimationClip(`${clip.name}_etapas`, clip.duration, clip.tracks!.filter(pista => !patron.test(pista.name)))
+  })
+  const seleccionInvalida = config.clips?.some(nombre => !seleccionados.some(clip => clip.name === nombre))
   const duracion = Math.max(0, ...clips.map(clip => clip.duration))
   const valida = !seleccionInvalida && config.etapas.every((etapa, i) => Number.isFinite(etapa.segundo)
     && etapa.segundo >= 0 && etapa.segundo <= duracion
@@ -64,6 +76,8 @@ export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: Pres
   const etapas: readonly EtapaAr[] = valida ? config.etapas : []
   const aviso = !valida ? 'Los hitos configurados no corresponden a las animaciones de este modelo. Revisa su configuración.' : ''
   const mixer = clips.length ? new three.AnimationMixer(modelo) : undefined
+  const ambiente = ciclos.length ? new three.AnimationMixer(modelo) : undefined
+  const accionesAmbiente = ciclos.map(clip => ambiente!.clipAction(clip).setLoop(three.LoopRepeat, Infinity).play())
   const acciones = clips.map((clip) => {
     const accion = mixer!.clipAction(clip).setLoop(three.LoopOnce, 1)
     accion.clampWhenFinished = true
@@ -77,6 +91,8 @@ export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: Pres
     if (!Number.isInteger(indice) || indice < 0 || (indice !== 0 && !etapas[indice])) return false
     // Un clip que terminó queda pausado: reset permite buscar hacia atrás también.
     acciones.forEach(accion => accion.reset().play())
+    accionesAmbiente.forEach(accion => accion.reset().play())
+    ambiente?.setTime(0)
     if (mixer) {
       mixer.timeScale = 1
       tiempo = etapas[indice]?.segundo ?? 0
@@ -105,10 +121,14 @@ export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: Pres
     },
     avanzar(delta: number, limite = duracion) {
       if (!mixer || !reproduciendo || !Number.isFinite(delta) || delta <= 0) return estado()
+      // Las partículas y las aletas siguen animadas aunque el relato retenga la etapa.
+      ambiente?.update(delta)
       const destino = Math.min(duracion, tiempo + delta, Math.max(tiempo, limite))
       mixer.update(destino - tiempo)
-      tiempo = Math.min(duracion, mixer.time)
+      tiempo = destino
       if (tiempo >= duracion) {
+        // El GLB de peces vuelve a la primera especie en su último fotograma.
+        if (config.movimientoContinuo === 'peces') mixer.setTime(Math.max(0, duracion - 0.00001))
         reproduciendo = false
         mixer.timeScale = 0
       }
@@ -118,6 +138,8 @@ export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: Pres
       reproduciendo = false
       mixer?.stopAllAction()
       mixer?.uncacheRoot(modelo)
+      ambiente?.stopAllAction()
+      ambiente?.uncacheRoot(modelo)
     }
   }
 }

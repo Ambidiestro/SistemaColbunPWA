@@ -31,13 +31,14 @@ export const estaciones = Object.freeze([
   })
 ])
 
-export type EtapaAr = Readonly<{ nombre: string, segundo: number }>
+export type EtapaAr = Readonly<{ nombre: string, segundo: number, espera?: number }>
 export type PresentacionAr = Readonly<{
   anclaje: 'camara' | 'marcador'
   rotacion: readonly [number, number, number] // Grados X/Y/Z del GLB, antes de los gestos.
   escala: number // Multiplicador del encuadre automático; 1 = tamaño normalizado.
   etapas: readonly EtapaAr[]
   clips?: readonly string[] // Sin selección explícita se usa el primer clip del GLB.
+  movimientoContinuo?: 'agua' | 'peces' // Partículas/huesos independientes del reloj educativo.
   recursoProvisional?: string
 }>
 
@@ -46,9 +47,9 @@ const etapasCicloAgua = Object.freeze([
   { nombre: 'Evaporación', segundo: 4 },
   { nombre: 'Condensación', segundo: 14 },
   { nombre: 'Lluvia', segundo: 24 },
-  { nombre: 'Granizo y escorrentía', segundo: 34 },
+  { nombre: 'Granizo y escorrentía', segundo: 34, espera: 41 },
   { nombre: 'Infiltración', segundo: 49 },
-  { nombre: 'Aporte subterráneo', segundo: 56 },
+  { nombre: 'Aporte subterráneo', segundo: 56, espera: 64 },
   { nombre: 'Repaso', segundo: 68 }
 ].map(etapa => Object.freeze(etapa)))
 
@@ -99,7 +100,7 @@ const presentacion = (opciones: Partial<PresentacionAr> = {}): PresentacionAr =>
 // El modo cámara conserva la exploración estable del prototipo tras reconocer el A4.
 // Para seguir físicamente el target usar 'marcador' y calibrar su orientación en terreno.
 export const presentaciones: Readonly<Record<number, PresentacionAr>> = Object.freeze({
-  1: presentacion({ etapas: etapasCicloAgua }),
+  1: presentacion({ etapas: etapasCicloAgua, movimientoContinuo: 'agua' }),
 
   2: presentacion({
     etapas: etapasEvolucion,
@@ -109,7 +110,7 @@ export const presentaciones: Readonly<Record<number, PresentacionAr>> = Object.f
   }),
 
   3: presentacion({ etapas: etapasPez }),
-  4: presentacion({ etapas: etapasPeces })
+  4: presentacion({ etapas: etapasPeces, movimientoContinuo: 'peces' })
 })
 
 //ejemplo recurso provicional 

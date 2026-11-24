@@ -1,0 +1,45 @@
+import type { Idioma } from './idiomas'
+
+// Invitaciones de observación: no alteran el desafío ni desbloquean insignias.
+const detalles: Record<number, readonly (readonly [string, string, string, string])[]> = {
+  1: [
+    ['La cuenca', 'The basin', 'Gira el paisaje y sigue el camino del agua entre las montañas y el río.', 'Rotate the landscape and follow the water between the mountains and the river.'],
+    ['Evaporación', 'Evaporation', 'Busca las flechas que suben: muestran el paso del agua hacia la atmósfera.', 'Find the upward arrows: they show water moving into the atmosphere.'],
+    ['La nube', 'The cloud', 'Acércate a la nube y observa cómo cambia durante esta etapa.', 'Move closer to the cloud and watch how it changes during this stage.'],
+    ['Lluvia', 'Rain', 'Sigue una gota desde la nube hacia el suelo. ¿Hacia dónde continúa el agua?', 'Follow a drop from the cloud to the ground. Where does the water go next?'],
+    ['Granizo y río', 'Hail and river', 'Observa el granizo y busca el flujo que recorre la superficie.', 'Watch the hail and find the water flowing over the surface.'],
+    ['Bajo el suelo', 'Below ground', 'Gira el paisaje para mirar el corte del suelo y el agua que entra en él.', 'Rotate the landscape to see the soil cross-section and the water entering it.'],
+    ['Agua subterránea', 'Groundwater', 'Busca el recorrido del agua bajo la superficie y su conexión con el río.', 'Find the water path below the surface and its connection to the river.'],
+    ['Un ciclo conectado', 'A connected cycle', 'Recorre el paisaje una vez más y relaciona los procesos que acabas de observar.', 'Explore the landscape again and connect the processes you have just seen.']
+  ],
+  2: [
+    ['Trilobite', 'Trilobite', 'Acércate al trilobite y observa los segmentos de su cuerpo.', 'Look closely at the trilobite and the segments of its body.'],
+    ['Primeros peces', 'Early fish', 'Gira la escena y compara las formas de los peces representados.', 'Rotate the scene and compare the shapes of the fish shown.'],
+    ['Hacia la tierra', 'Onto land', 'Observa las extremidades del animal y su relación con el paso al ambiente terrestre.', 'Observe the animal’s limbs and their role in the transition onto land.'],
+    ['Vela dorsal', 'Dorsal sail', 'Mira el Dimetrodon de perfil para distinguir su gran vela dorsal.', 'View Dimetrodon from the side to identify its large dorsal sail.'],
+    ['Alas', 'Wings', 'Busca al pterosaurio y observa la forma de sus alas.', 'Find the pterosaur and observe the shape of its wings.'],
+    ['Dinosaurios', 'Dinosaurs', 'Gira el modelo para comparar las siluetas y posturas de los dinosaurios.', 'Rotate the model to compare the dinosaurs’ silhouettes and postures.'],
+    ['Cambio de era', 'A changing era', 'Observa la escena y escucha qué cambió al final del Cretácico.', 'Observe the scene and listen to what changed at the end of the Cretaceous.'],
+    ['Mamíferos', 'Mammals', 'Compara esta escena con el comienzo del recorrido evolutivo.', 'Compare this scene with the beginning of the evolutionary journey.']
+  ],
+  3: [
+    ['Anatomía del pez', 'Fish anatomy', 'Gira el pez: el corte lateral permite observar sus estructuras internas.', 'Rotate the fish: the side cutaway reveals its internal structures.'],
+    ['Rostro', 'Head', 'Acércate a la cabeza y distingue la boca y la zona que protege las branquias.', 'Look closely at the head and identify the mouth and the area protecting the gills.'],
+    ['Ojos', 'Eyes', 'Observa la posición de los ojos a los lados de la cabeza.', 'Observe the position of the eyes on the sides of the head.'],
+    ['Branquias', 'Gills', 'Busca las estructuras detrás de la cabeza relacionadas con la respiración.', 'Find the structures behind the head involved in breathing.'],
+    ['Aletas', 'Fins', 'Gira el pez y compara sus aletas: no todas tienen la misma forma ni función.', 'Rotate the fish and compare its fins: they differ in shape and function.'],
+    ['Sistema digestivo', 'Digestive system', 'Sigue el recorrido del aparato digestivo visible en el corte lateral.', 'Follow the digestive tract visible in the side cutaway.'],
+    ['Esqueleto', 'Skeleton', 'Busca la columna vertebral y las estructuras que sostienen el cuerpo.', 'Find the spine and the structures supporting the body.'],
+    ['Conecta las partes', 'Connect the parts', 'Relaciona las estructuras que observaste con el movimiento, la alimentación y la respiración.', 'Connect the structures you observed with movement, feeding and breathing.']
+  ]
+}
+export function detalleExploracion(estacion: number, etapa: number, idioma: Idioma, nombre: string) {
+  const d = detalles[estacion]?.[etapa]
+  if (d) return { etiqueta: d[idioma === 'en' ? 1 : 0], invitacion: d[idioma === 'en' ? 3 : 2] }
+  return {
+    etiqueta: nombre,
+    invitacion: idioma === 'en'
+      ? 'Rotate this fish and compare its body, mouth and fins. Open its profile to read its scientific name, size and conservation information.'
+      : 'Gira este pez y compara su cuerpo, boca y aletas. Revisa en la ficha su nombre científico, tamaño e información de conservación.'
+  }
+}

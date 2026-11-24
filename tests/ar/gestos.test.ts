@@ -2,6 +2,25 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { activarGestos } from '../../lib/ar/gestos.ts'
 
+test('un toque abre el detalle; arrastrar, pellizcar o cancelar no lo abre', () => {
+  const canvas = new EventTarget() as HTMLCanvasElement
+  Object.defineProperty(canvas, 'style', { value: {} })
+  canvas.hasPointerCapture = () => false
+  canvas.setPointerCapture = () => {}
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 200 } as DOMRect)
+  let toques = 0
+  const abort = new AbortController()
+  activarGestos(canvas, { girar() {}, mover() {}, acercar() {} }, abort.signal, () => true, () => 'girar', () => toques++)
+  const evento = (tipo: string, id: number, x = 50, y = 100) => canvas.dispatchEvent(Object.assign(new Event(tipo), { pointerId: id, pointerType: 'touch', clientX: x, clientY: y }))
+  evento('pointerdown', 1); evento('pointerup', 1)
+  assert.equal(toques, 1)
+  evento('pointerdown', 1); evento('pointermove', 1, 80); evento('pointerup', 1, 80)
+  evento('pointerdown', 1); evento('pointerdown', 2); evento('pointerup', 1); evento('pointerup', 2)
+  evento('pointerdown', 1); evento('pointercancel', 1)
+  assert.equal(toques, 1)
+  abort.abort()
+})
+
 test('gira con un dedo, pellizca con dos y limpia capturas/listeners al salir', () => {
   const canvas = new EventTarget() as HTMLCanvasElement
   Object.defineProperty(canvas, 'style', { value: { touchAction: '' } })

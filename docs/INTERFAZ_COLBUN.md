@@ -57,3 +57,13 @@ Validación final: 63 pruebas automatizadas aprobadas; revisión de interfaz en 
 Antes de presentar: desplegar los cambios, actualizar la PWA y pulsar **Preparar todo el recorrido** con conexión para guardar los nuevos targets. Comprobar en cada QR impreso la detección, los dos anclajes, la pérdida breve y la recuperación; después repetir en modo avión. La revisión automatizada con cámara simulada no valida la calidad de reconocimiento ni el jitter en terreno.
 
 Referencia de ajustes: [configuración oficial de MindAR](https://hiukim.github.io/mind-ar-js-doc/quick-start/tracking-config/).
+
+## Detalles interactivos y continuidad de narración
+
+La etiqueta de cada etapa se coloca fuera de la silueta del modelo y se conecta mediante una línea y un punto pequeño. Si no hay espacio libre, se conserva únicamente el acceso de información en la cabecera. Tocar la parte activa abre su ficha; arrastrar, cancelar y pellizcar no abren fichas. Cada etapa ofrece una invitación de observación en español/inglés y permite señalar su parte mediante un cambio temporal de color, reversible y sin alterar los materiales originales del GLB.
+
+Las pistas de gotas, granizo, flujos y huesos de los peces tienen un reproductor independiente, que continúa mientras la narración mantiene el reloj educativo en la etapa actual. Ambos respetan la pausa maestra, los saltos, la salida y la pérdida del QR. No se repiten las transiciones de aparición ni se reinicia el audio. Granizo y aporte subterráneo esperan antes del fotograma que los oculta. Evolución y anatomía conservan las revelaciones que contienen sus GLB y añaden interacciones de observación; no se inventan animaciones anatómicas ausentes.
+
+El seguimiento reduce `filterBeta` a 50 y aplica una zona de tolerancia para variaciones pequeñas de posición/rotación. El suavizado se adapta al movimiento para reducir el retraso al desplazar el teléfono. Esto necesita comprobación en los QR impresos y no elimina las limitaciones del seguimiento por imagen.
+
+Validación de esta revisión: 80 pruebas aprobadas, comprobación de tipos y compilación de producción completadas. Los cuatro GLB se revisaron en navegador con cámara simulada a 320, 393 y 800 píxeles, incluyendo fichas, resaltado y español/inglés. Con los GLB reales de agua y peces se verificó que sus pistas de movimiento seguían cambiando tras 35 segundos de espera sin avanzar a otra etapa. Las pruebas físicas de jitter quedan pendientes.

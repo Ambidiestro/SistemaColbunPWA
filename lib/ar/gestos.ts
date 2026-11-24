@@ -3,9 +3,11 @@ export function activarGestos(
   controles: { girar: (dx: number, dy: number) => void, acercar: (factor: number) => void, mover: (dx: number, dy: number) => void },
   signal: AbortSignal,
   activo: () => boolean,
-  modo: () => 'girar' | 'mover' = () => 'girar'
+  modo: () => 'girar' | 'mover' = () => 'girar',
+  tocar?: (x: number, y: number) => void
 ) {
   const punteros = new Map<number, { x: number, y: number }>()
+  let toque: { id: number, x: number, y: number } | undefined
   const distancia = () => {
     const [a, b] = [...punteros.values()]
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
@@ -20,6 +22,7 @@ export function activarGestos(
     if (rect.width > 0 && rect.height > 0) controles.mover(dx / rect.width, dy / rect.height)
   }
   const limpiar = () => {
+    toque = undefined
     for (const id of punteros.keys()) if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
     punteros.clear()
   }
@@ -27,6 +30,7 @@ export function activarGestos(
   canvas.addEventListener('pointerdown', (event) => {
     if (!activo() || punteros.size >= 2 || (event.pointerType === 'mouse' && event.button !== 0)) return
     punteros.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    toque = punteros.size === 1 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined
     canvas.setPointerCapture(event.pointerId)
   }, { signal })
   canvas.addEventListener('pointermove', (event) => {
@@ -36,6 +40,7 @@ export function activarGestos(
     }
     const anterior = punteros.get(event.pointerId)
     if (!anterior) return
+    if (toque && Math.hypot(event.clientX - toque.x, event.clientY - toque.y) > 8) toque = undefined
     const previa = distancia()
     const centroAnterior = centro()
     if (punteros.size === 1) {
@@ -55,6 +60,11 @@ export function activarGestos(
   for (const nombre of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     canvas.addEventListener(nombre, (event) => {
       const id = (event as PointerEvent).pointerId
+      if (nombre === 'pointerup' && activo() && toque?.id === id) {
+        const rect = canvas.getBoundingClientRect()
+        if (rect.width && rect.height) tocar?.((toque.x - rect.left) / rect.width * 2 - 1, 1 - (toque.y - rect.top) / rect.height * 2)
+      }
+      toque = undefined
       punteros.delete(id)
       if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
     }, { signal })

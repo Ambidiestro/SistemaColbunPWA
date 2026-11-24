@@ -5,11 +5,88 @@ import { crearPresentacion, crearSecuencia, medirModelo, type MotorThree } from 
 import { estaciones, presentaciones } from '../../shared/estaciones.ts'
 import { crearSeguimiento, TOLERANCIA_PERDIDA_MS } from '../../lib/ar/seguimiento.ts'
 import { limiteReproduccion } from '../../lib/ar/reproduccion.ts'
+import { colocarEtiqueta } from '../../lib/ar/etiquetas.ts'
+import { prepararInformacion } from '../../lib/ar/informacion.ts'
 
 // La misma implementación r158 distribuida por A-Frame, sin otra versión de Three.
 const require = createRequire(import.meta.url)
 const three = createRequire(require.resolve('aframe/package.json'))('super-three')
 const config = presentaciones[3]!
+
+test('resaltar y tocar una parte respeta visibilidad y restaura materiales compartidos al cambiar de etapa', () => {
+  const modelo = new three.Group(), cabeza = new three.Group(), material = new three.MeshBasicMaterial({ color: 'orange' })
+  modelo.name = 'PEZ_RAIZ'; cabeza.name = 'Pez · 06 · Cabeza y ojos'
+  const malla = new three.Mesh(new three.BoxGeometry(), material), otra = new three.Mesh(new three.BoxGeometry(), material)
+  otra.position.x = 2; cabeza.add(malla); modelo.add(cabeza, otra)
+  const camara = new three.PerspectiveCamera(60, 320 / 600, 0.1, 100); camara.position.z = 5
+  const info = prepararInformacion(three, modelo, 3)
+  assert.ok(info.posicion(1, camara, 320, 600))
+  assert.equal(info.contiene(0, 0, camara), true)
+  assert.equal(info.resaltar(), true)
+  assert.notEqual(malla.material, material)
+  assert.equal(otra.material, material)
+  info.posicion(2, camara, 320, 600)
+  assert.equal(malla.material, material)
+  cabeza.visible = false
+  assert.equal(info.contiene(0, 0, camara), false)
+  assert.equal(info.posicion(2, camara, 320, 600), null)
+  info.liberar(); malla.geometry.dispose(); otra.geometry.dispose(); material.dispose()
+})
+
+test('partículas y aletas continúan durante la espera de voz, respetan pausa y salto sin cambiar etapa', () => {
+  for (const [nombre, tipo] of [['Gota_001', 'agua'], ['Espina_01', 'peces']] as const) {
+    const modelo = new three.Group(), detalle = new three.Group(), control = new three.Group()
+    detalle.name = nombre; control.name = 'Control'
+    modelo.add(detalle, control)
+    modelo.animations = [new three.AnimationClip('Ciclo', 10, [
+      new three.NumberKeyframeTrack(`${nombre}.position[x]`, [0, 2, 4, 6, 8, 10], [0, 2, 0, 2, 0, 2]),
+      new three.NumberKeyframeTrack('Control.position[y]', [0, 5, 10], [0, 5, 10])
+    ])]
+    const s = crearSecuencia(three, modelo, { ...config, movimientoContinuo: tipo, etapas: [{ nombre: 'A', segundo: 0 }, { nombre: 'B', segundo: 5 }] })
+    s.reproducir()
+    s.avanzar(4.9, 4.9)
+    const x = detalle.position.x
+    s.avanzar(1, 4.9)
+    assert.equal(s.estado().indice, 0)
+    assert.equal(s.estado().tiempo, 4.9)
+    assert.equal(control.position.y, 4.9)
+    assert.notEqual(detalle.position.x, x)
+    s.pausar()
+    const detenido = detalle.position.x
+    s.avanzar(1, 4.9)
+    assert.equal(detalle.position.x, detenido)
+    s.ir(1)
+    assert.equal(s.estado().indice, 1)
+    s.reproducir(); s.avanzar(0.5)
+    assert.ok(detalle.position.x > 0)
+    s.liberar()
+  }
+})
+
+test('la espera de voz mantiene visible el granizo antes de que su pista lo oculte', () => {
+  assert.ok(limiteReproduccion(49, 72, 'sonando', 41) < 41)
+  assert.equal(limiteReproduccion(49, 72, 'finalizado', 41), 49)
+})
+
+test('la etiqueta queda fuera de la silueta y se omite cuando no existe espacio', () => {
+  for (const ancho of [320, 393, 1366]) {
+    const limites = { izquierda: 20, derecha: ancho - 20, arriba: 240, abajo: 400 }
+    const e = colocarEtiqueta({ x: ancho / 2, y: 300, ancho, alto: 600, limites })!
+    assert.ok(e)
+    assert.ok(e.x >= 12 && e.x + e.ancho <= ancho - 12)
+    assert.ok(e.y + e.alto < limites.arriba || e.y > limites.abajo)
+  }
+  assert.equal(colocarEtiqueta({ x: 160, y: 200, ancho: 320, alto: 350, limites: { izquierda: 0, derecha: 320, arriba: 0, abajo: 350 } }), null)
+})
+
+test('el seguimiento absorbe el ruido pequeño y responde a un desplazamiento intencional', () => {
+  const s = crearSeguimiento(three)
+  s.recibir(pose(0), 0)
+  for (let i = 1; i <= 30; i++) s.recibir(pose(i % 2 ? 0.08 : -0.08, 0.002), i * 30)
+  assert.equal(s.leer(900).matriz![12], 0)
+  s.recibir(pose(8), 930)
+  assert.ok(s.leer(930).matriz![12]! > 2)
+})
 
 function secuenciaContinua() {
   const modelo = new three.Group()

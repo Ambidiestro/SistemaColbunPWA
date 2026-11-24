@@ -10,6 +10,8 @@ import { limiteReproduccion, type EstadoVoz } from '~~/lib/ar/reproduccion'
 import { prepararInformacion, type MotorInformacion } from '~~/lib/ar/informacion'
 import { fichaDeEtapa } from '~~/shared/informacion'
 import { crearSeguimiento, CONFIG_SEGUIMIENTO, type MotorSeguimiento } from '~~/lib/ar/seguimiento'
+import type { PuntoInformacion } from '~~/lib/ar/etiquetas'
+import { detalleExploracion } from '~~/shared/exploracion'
 
 const { t, idioma } = useIdioma()
 
@@ -96,7 +98,9 @@ const panel = ref<HTMLDivElement>()
 const fichaAbierta = ref(false)
 const botonFicha = ref<HTMLButtonElement>()
 const controles = ref<{ reproducir: () => void }>()
-const punto = ref<{ x: number, y: number } | null>(null)
+const punto = ref<PuntoInformacion | null>(null)
+const resaltado = ref(false)
+const detalle = computed(() => detalleExploracion(props.idEstacion, etapaActual.value, idioma.value, t(etapas.value[etapaActual.value]?.nombre)))
 const ficha = computed(() => fichaDeEtapa(props.idEstacion, etapaActual.value, idioma.value))
 const estado = ref<'listo' | 'cargando' | 'buscando' | 'detectado' | 'pausado' | 'error'>('listo')
 const mensaje = ref('')
@@ -173,6 +177,7 @@ function detener() {
   reproduciendo.value = false
   fichaAbierta.value = false
   punto.value = null
+  resaltado.value = false
   cancelAnimationFrame(actual.framePunto ?? 0)
   cancelAnimationFrame(actual.frame ?? 0)
   actual.abort.abort()
@@ -416,7 +421,9 @@ async function iniciar() {
       emit('perdido', id)
     }, { signal })
     controller.dummyRun(video)
-    if (scene.canvas) activarGestos(scene.canvas, actual.presentacion, signal, () => estado.value === 'detectado', () => modoGesto.value)
+    if (scene.canvas) activarGestos(scene.canvas, actual.presentacion, signal, () => estado.value === 'detectado', () => modoGesto.value, (x, y) => {
+      if (actual.informacion?.contiene(x, y, scene.camera)) void abrirFicha()
+    })
     estado.value = 'buscando'
     controller.processVideo(video)
   } catch (error) {
@@ -444,7 +451,7 @@ function fotograma(actual: Sesion, ahora: number) {
   // La voz en carga detiene el reloj 3D; al final de etapa se espera al MP3.
   if (voz.value !== 'cargando' && voz.value !== 'bloqueado') {
     const siguiente = etapas.value[etapaActual.value + 1]?.segundo ?? vista.duracion
-    const avance = vista.avanzar(delta, limiteReproduccion(siguiente, vista.duracion, voz.value))
+    const avance = vista.avanzar(delta, limiteReproduccion(siguiente, vista.duracion, voz.value, etapas.value[etapaActual.value]?.espera))
     if (avance.indice !== etapaActual.value) {
       etapaActual.value = avance.indice
       prepararRelato()
@@ -503,6 +510,8 @@ function cambiarEtapa(paso: -1 | 1) {
 
 function restablecerVista() {
   if (estado.value !== 'detectado') return
+  resaltado.value = false
+  sesion?.informacion?.quitarResaltado()
   sesion?.presentacion?.restablecer()
 }
 
@@ -517,6 +526,17 @@ async function cerrarFicha(continuar = false) {
   await nextTick()
   botonFicha.value?.focus()
 }
+function resaltarDetalle() {
+  if (resaltado.value) {
+    sesion?.informacion?.quitarResaltado()
+    resaltado.value = false
+  } else resaltado.value = sesion?.informacion?.resaltar() ?? false
+  void cerrarFicha()
+}
+watch(etapaActual, () => {
+  resaltado.value = false
+  sesion?.informacion?.quitarResaltado()
+})
 
 function salir() {
   establecerReproduccion(false)
@@ -627,19 +647,13 @@ onBeforeUnmount(() => {
           <UIcon name="i-lucide-scan-line" />{{ t('Seguir QR') }}
         </button>
       </div>
-      <button
+      <EtiquetaModelo
         v-if="punto && ficha && estado === 'detectado'"
-        type="button"
-        :class="$style.punto"
-        :style="{ left: `${punto.x}px`, top: `${punto.y}px` }"
-        :aria-label="t(`Ver información: ${ficha.titulo}`)"
-        @click.stop="abrirFicha"
-      >
-        <UIcon
-          name="i-lucide-info"
-          class="size-6"
-        />
-      </button>
+        :punto="punto"
+        :titulo="detalle.etiqueta"
+        :resaltado="resaltado"
+        @abrir="abrirFicha"
+      />
       <div
         v-if="!activo"
         :class="$style.espera"
@@ -715,6 +729,27 @@ onBeforeUnmount(() => {
         :aria-label="t('Información de la etapa')"
         class="space-y-4 text-base"
       >
+        <div class="rounded-xl border border-primary/25 bg-primary/5 p-4">
+          <p class="mb-2 text-sm font-bold text-primary">
+            {{ t('Observa de cerca') }}
+          </p>
+          <p class="text-sm">
+            {{ detalle.invitacion }}
+          </p>
+          <UButton
+            v-if="punto"
+            class="mt-3 min-h-11"
+            icon="i-lucide-scan-search"
+            color="neutral"
+            variant="outline"
+            @click="resaltarDetalle"
+          >
+            {{ t(resaltado ? 'Quitar resaltado' : 'Señalar en el modelo') }}
+          </UButton>
+        </div>
+        <p class="text-xs text-muted">
+          {{ t('Puedes tocar la parte señalada para abrir su ficha. Arrastrar sigue girando el modelo.') }}
+        </p>
         <p
           v-for="parrafo in ficha.parrafos"
           :key="parrafo"

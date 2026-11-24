@@ -564,5 +564,10 @@
   "Prepara tu visita.": "Prepare your visit.",
   "Activa la cámara y encuadra el QR completo, con buena luz y sin reflejos. Tras reconocerlo, elige Fijo en pantalla o Seguir QR.": "Turn on the camera and frame the entire QR code in good light without glare. Once recognised, choose Fixed on screen or Follow QR.",
   "Apunta al QR completo de esta estación.": "Point at this station’s entire QR code.",
-  "Aplicación instalada": "App installed"
+  "Aplicación instalada": "App installed",
+  "Explorar detalle": "Explore detail",
+  "Observa de cerca": "Look closely",
+  "Señalar en el modelo": "Highlight on model",
+  "Quitar resaltado": "Remove highlight",
+  "Puedes tocar la parte señalada para abrir su ficha. Arrastrar sigue girando el modelo.": "Tap the indicated part to open its profile. Dragging still rotates the model."
 }
