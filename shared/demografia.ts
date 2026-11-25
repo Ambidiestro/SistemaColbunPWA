@@ -16,10 +16,22 @@ export const sexos = [
 // Catálogo reducido del prototipo: evita texto libre y agrupa otras procedencias.
 export const comunas = [
   { value: '', label: 'Prefiero no responder' },
-  { value: 'SANTA_BARBARA', label: 'Santa Bárbara' },
-  { value: 'QUILACO', label: 'Quilaco' },
-  { value: 'LOS_ANGELES', label: 'Los Ángeles' },
   { value: 'ALTO_BIOBIO', label: 'Alto Biobío' },
+  { value: 'ANTUCO', label: 'Antuco' },
+  { value: 'CABRERO', label: 'Cabrero' },
+  { value: 'LAJA', label: 'Laja' },
+  { value: 'LOS_ANGELES', label: 'Los Ángeles' },
+  { value: 'MULCHEN', label: 'Mulchén' },
+  { value: 'NACIMIENTO', label: 'Nacimiento' },
+  { value: 'NEGRETE', label: 'Negrete' },
+  { value: 'QUILACO', label: 'Quilaco' },
+  { value: 'QUILLECO', label: 'Quilleco' },
+  { value: 'SAN_ROSENDO', label: 'San Rosendo' },
+  { value: 'SANTA_BARBARA', label: 'Santa Bárbara' },
+  { value: 'TUCAPEL', label: 'Tucapel' },
+  { value: 'YUMBEL', label: 'Yumbel' },
+  { value: 'COLLIPULLI', label: 'Collipulli' },
+  { value: 'RENAICO', label: 'Renaico' },
   { value: 'OTRA', label: 'Otra comuna' }
 ] as const
 export interface Demografia {
