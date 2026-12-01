@@ -1,4 +1,4 @@
-import { esUrlRecurso } from './recursos.ts'
+import { esUrlRecurso, urlRecursoVersionado } from './recursos.ts'
 import contenido from './narraciones-contenido.json' with { type: 'json' }
 import type { Idioma } from './idiomas.ts'
 
@@ -47,7 +47,7 @@ export function narracionDeEtapa(estacion: EstacionConModelo, etapa: number | un
 
 export function recursosDeEstacion(estacion: EstacionConModelo & { urlMind: string }, fuente = narracionesQuibar) {
   const recursos = [
-    { url: estacion.urlGlb, extension: 'glb' },
+    { url: urlRecursoVersionado(estacion.urlGlb), extension: 'glb' },
     { url: estacion.urlMind, extension: 'mind' },
     ...narracionesDeEstacion(estacion, fuente).filter(n => n.urlAudio).map(n => ({ url: n.urlAudio, extension: 'mp3' }))
   ]

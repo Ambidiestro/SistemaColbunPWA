@@ -7,6 +7,82 @@ import { crearSeguimiento, TOLERANCIA_PERDIDA_MS } from '../../lib/ar/seguimient
 import { limiteReproduccion } from '../../lib/ar/reproduccion.ts'
 import { colocarEtiqueta } from '../../lib/ar/etiquetas.ts'
 import { prepararInformacion } from '../../lib/ar/informacion.ts'
+import { combinarTargets, crearSelectorTarget } from '../../lib/ar/targets.ts'
+import { energiaVoz, pausaParaPaseo, posicionPresentador, pieCaminando, rodilla } from '../../lib/ar/presentador.ts'
+
+test('el cambio de QR exige detección sostenida y no depende del orden del pasaporte', () => {
+  const elegir = crearSelectorTarget()
+  assert.equal(elegir(3, true, 0), false)
+  assert.equal(elegir(3, true, 260), true)
+  assert.equal(elegir(3, false, 300), false)
+  assert.equal(elegir(1, true, 320), false)
+  assert.equal(elegir(1, true, 600), true)
+})
+
+test('las dos piernas alternan el apoyo; nunca despegan ambas ni patina el pie plantado', () => {
+  let izquierda = false, derecha = false
+  for (let p = 0; p < 1; p += 0.01) {
+    const a = pieCaminando(p), b = pieCaminando(p + 0.5)
+    izquierda ||= a.elevacion > 10
+    derecha ||= b.elevacion > 10
+    assert.ok(a.elevacion < 0.001 || b.elevacion < 0.001)
+    assert.ok(Object.values(rodilla(105, 238, 105 + a.x, 300 - a.elevacion)).every(Number.isFinite))
+  }
+  assert.ok(izquierda && derecha)
+  assert.ok(Math.abs(pieCaminando(0.2).x + 12 - pieCaminando(0.3).x - 18) < 1e-9)
+  for (let e = 1; e <= 4; e++) for (let etapa = 0; etapa < presentaciones[e]!.etapas.length; etapa++) assert.ok(posicionPresentador(e, etapa) >= 0 && posicionPresentador(e, etapa) <= 1)
+})
+
+test('los silencios reales delimitan los paseos sin cortar palabras ni salir del tramo', async () => {
+  const { default: curvas } = await import('../../shared/quibar-voz.json', { with: { type: 'json' } })
+  for (const [url, curva] of Object.entries(curvas)) {
+    const silencio = curva.silencios.find(([a, b]) => b - a > 0.4)!
+    assert.equal(energiaVoz(url, (silencio[0] + silencio[1]) / 2), 0)
+    assert.ok(energiaVoz(url, curva.niveles.indexOf('f') / curva.hz) > 0.9)
+    const pausa = pausaParaPaseo(url, 0, 45)!
+    assert.ok(pausa.inicio > 9 && pausa.fin < 38)
+    assert.equal(energiaVoz(url, pausa.inicio), 0)
+    assert.equal(pausaParaPaseo(url, 10, 20), undefined)
+  }
+  assert.equal(energiaVoz('sin-audio', 10), 0)
+})
+
+test('combina targets conservando correspondencia por índice y rechaza estaciones ambiguas', () => {
+  class Compiler {
+    data: { targetImage: { width: number, height: number }, trackingData: unknown, matchingData: unknown }[] = []
+    importData(buffer: ArrayBuffer) {
+      this.data = Array.from(new Uint8Array(buffer), id => ({ targetImage: { width: id, height: id }, trackingData: id, matchingData: id }))
+      return this.data
+    }
+
+    exportData() { return new Uint8Array(this.data.map(d => d.targetImage.width)) }
+  }
+  assert.deepEqual([...new Uint8Array(combinarTargets(Compiler, [new Uint8Array([4]).buffer, new Uint8Array([2]).buffer]))], [4, 2])
+  assert.throws(() => combinarTargets(Compiler, [new Uint8Array([1, 2]).buffer]))
+})
+
+test('la espera repite movimiento visual sin avanzar el relato y recupera la transición al terminar', () => {
+  const m = new three.Group()
+  m.animations = [new three.AnimationClip('Movimiento', 20, [new three.NumberKeyframeTrack('.position[x]', [0, 20], [0, 20])])]
+  const s = crearSecuencia(three, m, { ...presentaciones[2]!, etapas: [{ nombre: 'A', segundo: 0 }, { nombre: 'B', segundo: 10 }], cicloEspera: [[1, 7], [11, 17]] })
+  s.reproducir()
+  s.avanzar(7.9, 7.9)
+  s.avanzar(1, 7.9)
+  assert.equal(s.estado().tiempo, 7.9)
+  assert.equal(s.estado().indice, 0)
+  assert.ok(m.position.x >= 1 && m.position.x < 7)
+  s.pausar()
+  const pose = m.position.x
+  s.avanzar(1, 7.9)
+  assert.equal(m.position.x, pose)
+  s.reproducir()
+  s.avanzar(3, 20)
+  assert.equal(s.estado().indice, 1)
+  assert.ok(Math.abs(m.position.x - 10.9) < 0.0001)
+  s.ir(0)
+  assert.equal(m.position.x, 0)
+  s.liberar()
+})
 
 // La misma implementación r158 distribuida por A-Frame, sin otra versión de Three.
 const require = createRequire(import.meta.url)
@@ -15,10 +91,14 @@ const config = presentaciones[3]!
 
 test('resaltar y tocar una parte respeta visibilidad y restaura materiales compartidos al cambiar de etapa', () => {
   const modelo = new three.Group(), cabeza = new three.Group(), material = new three.MeshBasicMaterial({ color: 'orange' })
-  modelo.name = 'PEZ_RAIZ'; cabeza.name = 'Pez · 06 · Cabeza y ojos'
+  modelo.name = 'PEZ_RAIZ'
+  cabeza.name = 'Pez · 06 · Cabeza y ojos'
   const malla = new three.Mesh(new three.BoxGeometry(), material), otra = new three.Mesh(new three.BoxGeometry(), material)
-  otra.position.x = 2; cabeza.add(malla); modelo.add(cabeza, otra)
-  const camara = new three.PerspectiveCamera(60, 320 / 600, 0.1, 100); camara.position.z = 5
+  otra.position.x = 2
+  cabeza.add(malla)
+  modelo.add(cabeza, otra)
+  const camara = new three.PerspectiveCamera(60, 320 / 600, 0.1, 100)
+  camara.position.z = 5
   const info = prepararInformacion(three, modelo, 3)
   assert.ok(info.posicion(1, camara, 320, 600))
   assert.equal(info.contiene(0, 0, camara), true)
@@ -30,13 +110,17 @@ test('resaltar y tocar una parte respeta visibilidad y restaura materiales compa
   cabeza.visible = false
   assert.equal(info.contiene(0, 0, camara), false)
   assert.equal(info.posicion(2, camara, 320, 600), null)
-  info.liberar(); malla.geometry.dispose(); otra.geometry.dispose(); material.dispose()
+  info.liberar()
+  malla.geometry.dispose()
+  otra.geometry.dispose()
+  material.dispose()
 })
 
 test('partículas y aletas continúan durante la espera de voz, respetan pausa y salto sin cambiar etapa', () => {
   for (const [nombre, tipo] of [['Gota_001', 'agua'], ['Espina_01', 'peces']] as const) {
     const modelo = new three.Group(), detalle = new three.Group(), control = new three.Group()
-    detalle.name = nombre; control.name = 'Control'
+    detalle.name = nombre
+    control.name = 'Control'
     modelo.add(detalle, control)
     modelo.animations = [new three.AnimationClip('Ciclo', 10, [
       new three.NumberKeyframeTrack(`${nombre}.position[x]`, [0, 2, 4, 6, 8, 10], [0, 2, 0, 2, 0, 2]),
@@ -57,7 +141,8 @@ test('partículas y aletas continúan durante la espera de voz, respetan pausa y
     assert.equal(detalle.position.x, detenido)
     s.ir(1)
     assert.equal(s.estado().indice, 1)
-    s.reproducir(); s.avanzar(0.5)
+    s.reproducir()
+    s.avanzar(0.5)
     assert.ok(detalle.position.x > 0)
     s.liberar()
   }
@@ -77,6 +162,9 @@ test('la etiqueta queda fuera de la silueta y se omite cuando no existe espacio'
     assert.ok(e.y + e.alto < limites.arriba || e.y > limites.abajo)
   }
   assert.equal(colocarEtiqueta({ x: 160, y: 200, ancho: 320, alto: 350, limites: { izquierda: 0, derecha: 320, arriba: 0, abajo: 350 } }), null)
+  const juntoAlGuia = { x: 160, y: 240, ancho: 320, alto: 600, limites: { izquierda: 0, derecha: 320, arriba: 100, abajo: 420 } }
+  assert.ok(colocarEtiqueta(juntoAlGuia))
+  assert.equal(colocarEtiqueta({ ...juntoAlGuia, reservaInferior: 160 }), null)
 })
 
 test('el seguimiento absorbe el ruido pequeño y responde a un desplazamiento intencional', () => {
@@ -312,10 +400,10 @@ test('cambiar anclaje conserva tiempo, etapa y reproducción del modelo', () => 
   modelo.add(new three.Mesh(new three.BoxGeometry(), new three.MeshBasicMaterial()))
   modelo.animations = [new three.AnimationClip('Prueba', 10, [new three.NumberKeyframeTrack('.position[x]', [0, 10], [0, 2])])]
   const vista = crearPresentacion(three, modelo, new three.Group(), { ...presentaciones[1]!, etapas: [{ nombre: 'Inicio', segundo: 0 }, { nombre: 'Detalle', segundo: 5 }] })
-  vista.resize([1, 0, 0, 0, 0, 1], .9)
+  vista.resize([1, 0, 0, 0, 0, 1], 0.9)
   vista.ir(1)
   vista.reproducir()
-  vista.avanzar(.25)
+  vista.avanzar(0.25)
   const antes = vista.estado()
   vista.cambiarAnclaje('marcador')
   assert.deepEqual(vista.estado(), antes)

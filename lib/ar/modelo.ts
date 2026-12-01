@@ -85,11 +85,13 @@ export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: Pres
   })
   let reproduciendo = false
   let tiempo = 0
+  let tiempoEspera: number | undefined
   const indice = () => Math.max(0, etapas.findLastIndex(etapa => etapa.segundo <= tiempo + 1e-8))
   const estado = () => ({ tiempo, indice: indice(), reproduciendo, finalizado: tiempo >= duracion })
   const ir = (indice: number) => {
     if (!Number.isInteger(indice) || indice < 0 || (indice !== 0 && !etapas[indice])) return false
     // Un clip que terminó queda pausado: reset permite buscar hacia atrás también.
+    tiempoEspera = undefined
     acciones.forEach(accion => accion.reset().play())
     accionesAmbiente.forEach(accion => accion.reset().play())
     ambiente?.setTime(0)
@@ -124,7 +126,20 @@ export function crearSecuencia(three: MotorThree, modelo: ModeloAr, config: Pres
       // Las partículas y las aletas siguen animadas aunque el relato retenga la etapa.
       ambiente?.update(delta)
       const destino = Math.min(duracion, tiempo + delta, Math.max(tiempo, limite))
-      mixer.update(destino - tiempo)
+      const ciclo = config.cicloEspera?.[indice()]
+      const cicloValido = ciclo && ciclo[0] >= (etapas[indice()]?.segundo ?? 0)
+        && ciclo[1] <= (etapas[indice() + 1]?.segundo ?? duracion) && ciclo[1] > ciclo[0]
+      if (ciclo && cicloValido && destino === tiempo && limite < duracion) {
+        // Reloj visual independiente: no cambia etapa, audio ni visibilidad futura.
+        tiempoEspera = ciclo[0] + ((tiempoEspera ?? ciclo[0]) - ciclo[0] + delta) % (ciclo[1] - ciclo[0])
+        mixer.setTime(tiempoEspera)
+      } else {
+        if (tiempoEspera !== undefined) {
+          mixer.setTime(tiempo)
+          tiempoEspera = undefined
+        }
+        mixer.update(destino - tiempo)
+      }
       tiempo = destino
       if (tiempo >= duracion) {
         // El GLB de peces vuelve a la primera especie en su último fotograma.

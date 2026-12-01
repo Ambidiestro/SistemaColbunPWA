@@ -23,7 +23,7 @@ test('CMS rechaza campos adicionales, versiones obsoletas y recursos fuera de R2
 
 test('una publicación parcial conserva URLs y evita sobrescribir una edición concurrente', async () => {
   const fixture = crearDbDePrueba()
-  fixture.catalogo.push(...estaciones.map(e => ({ ...e })))
+  fixture.catalogo.push(...estaciones.map(e => ({ ...e, versionContenido: 1 })))
   const db = fixture.db as unknown as PrismaClient
   const editar = (nombre: string) => editarEstacion(db, 1, validarEdicion({ versionActual: 1, versionContenido: 2, nombre }))
   const resultados = await Promise.allSettled([editar('Nombre A'), editar('Nombre B')])

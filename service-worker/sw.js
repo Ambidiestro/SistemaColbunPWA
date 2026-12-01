@@ -20,7 +20,7 @@ cleanupOutdatedCaches()
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/'), {
   allowlist: [
     /^\/(?:\?.*)?$/,
-    /^\/(?:estacion\/[1-4]|datos|pasaporte|descargas|privacidad)\/?(?:\?.*)?$/
+    /^\/(?:estacion\/[1-4]|explorar|datos|pasaporte|descargas|privacidad)\/?(?:\?.*)?$/
   ]
 }))
 

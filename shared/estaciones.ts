@@ -11,14 +11,14 @@ export const estaciones = Object.freeze([
   Object.freeze({
     id: 2,
     nombre: 'Estación 2: Agua, Origen de la Vida',
-    versionContenido: 2,
+    versionContenido: 5,
     urlGlb: 'https://assets.ambidiestro.dev/ar/Estacion_evolutiva_E2.glb',
     urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion2_qr.mind'
   }),
   Object.freeze({
     id: 3,
     nombre: 'Estación 3: Los Peces',
-    versionContenido: 2,
+    versionContenido: 3,
     urlGlb: 'https://assets.ambidiestro.dev/ar/Pez_E3.glb',
     urlMind: 'https://assets.ambidiestro.dev/ar/targets_estacion3_qr.mind'
   }),
@@ -39,6 +39,7 @@ export type PresentacionAr = Readonly<{
   etapas: readonly EtapaAr[]
   clips?: readonly string[] // Sin selección explícita se usa el primer clip del GLB.
   movimientoContinuo?: 'agua' | 'peces' // Partículas/huesos independientes del reloj educativo.
+  cicloEspera?: readonly (readonly [number, number])[] // Tramos visuales repetibles mientras habla Quibar.
   recursoProvisional?: string
 }>
 
@@ -55,24 +56,26 @@ const etapasCicloAgua = Object.freeze([
 
 const etapasPez = Object.freeze([
   { nombre: 'Pez solo', segundo: 0 },
-  { nombre: 'Rostro', segundo: 23 },
-  { nombre: 'Ojos', segundo: 45 },
-  { nombre: 'Branquias', segundo: 66 },
-  { nombre: 'Aletas', segundo: 90 },
-  { nombre: 'Sistema digestivo', segundo: 115 },
-  { nombre: 'Sistema óseo', segundo: 139 },
-  { nombre: 'Pez solo', segundo: 162 }
+  { nombre: 'Rostro', segundo: 30 },
+  { nombre: 'Ojos', segundo: 60 },
+  { nombre: 'Branquias', segundo: 90 },
+  { nombre: 'Aletas', segundo: 120 },
+  { nombre: 'Sistema digestivo', segundo: 150 },
+  { nombre: 'Sistema óseo', segundo: 180 },
+  { nombre: 'Pez solo', segundo: 210 }
 ].map(etapa => Object.freeze(etapa)))
 
 const etapasEvolucion = Object.freeze([
-  { nombre: 'Cámbrico: Invertebrados Marinos (Trilobite)', segundo: 15 },
-  { nombre: 'Ordovícico/Silúrico: Evolución de los Peces', segundo: 45 },
-  { nombre: 'Devónico/Carbonífero: Conquista de la Tierra', segundo: 75 },
-  { nombre: 'Pérmico: Dimetrodon y su vela dorsal', segundo: 105 },
-  { nombre: 'Triásico: Dominio del Aire (Pterosaurio)', segundo: 135 },
-  { nombre: 'Jurásico: El Apogeo de los Grandes Dinosaurios', segundo: 165 },
-  { nombre: 'Cretácico: Impacto y Extinción Masiva', segundo: 195 },
-  { nombre: 'Cenozoico: Era de los Mamíferos y el Hombre', segundo: 225 }
+  { nombre: 'Trilobite', segundo: 0, espera: 7.9 },
+  { nombre: 'Vertebrado marino primitivo', segundo: 10, espera: 17.9 },
+  { nombre: 'Pez', segundo: 20, espera: 27.9 },
+  { nombre: 'Tetrápodo temprano', segundo: 30, espera: 37.9 },
+  { nombre: 'Dimetrodon', segundo: 40, espera: 47.9 },
+  { nombre: 'Cuadrúpedo terrestre', segundo: 50, espera: 57.9 },
+  { nombre: 'Pterosaurio', segundo: 60, espera: 67.9 },
+  { nombre: 'Tricerátops', segundo: 70, espera: 77.9 },
+  { nombre: 'Estegosaurio', segundo: 80, espera: 87.9 },
+  { nombre: 'Humano moderno', segundo: 90, espera: 99.8 }
 ].map(etapa => Object.freeze(etapa)))
 
 const etapasPeces = Object.freeze([
@@ -84,7 +87,7 @@ const etapasPeces = Object.freeze([
   { nombre: 'Trucha Arcoíris', segundo: 50 },
   { nombre: 'Bagre Chico', segundo: 60 },
   { nombre: 'Carmelita de Concepción', segundo: 70 },
-  { nombre: 'Trucha Fario', segundo: 80 },
+  { nombre: 'Trucha Fario', segundo: 80 }
 ].map(etapa => Object.freeze(etapa)))
 
 const presentacion = (opciones: Partial<PresentacionAr> = {}): PresentacionAr => Object.freeze({
@@ -104,15 +107,12 @@ export const presentaciones: Readonly<Record<number, PresentacionAr>> = Object.f
 
   2: presentacion({
     etapas: etapasEvolucion,
-    anclaje: 'marcador', // Exploración frente a la cámara; no está anclado al suelo.
-    rotacion: [45, 0, 0], // Inclinación del modelo en X; Y permanece en 0°.
-    escala: 1.2
+    cicloEspera: etapasEvolucion.map(e => [e.segundo, e.espera] as const)
   }),
 
-  3: presentacion({ etapas: etapasPez }),
+  3: presentacion({ etapas: etapasPez, cicloEspera: [[2, 6], [32, 36], [62, 66], [92, 96], [122, 126], [154, 158], [184, 188], [212, 216]] }),
   4: presentacion({ etapas: etapasPeces, movimientoContinuo: 'peces' })
 })
 
-//ejemplo recurso provicional 
-  // 4: presentacion({ recursoProvisional: estaciones[3]!.urlGlb })
-
+// ejemplo recurso provicional
+// 4: presentacion({ recursoProvisional: estaciones[3]!.urlGlb })

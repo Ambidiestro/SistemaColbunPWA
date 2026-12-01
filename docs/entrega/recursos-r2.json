@@ -1,0 +1,104 @@
+{
+  "fecha": "2026-11-30",
+  "origen": "Catálogo estático y narraciones del código de entrega",
+  "total": 16,
+  "bytes": 127668085,
+  "recursos": [
+    {
+      "url": "https://assets.ambidiestro.dev/ar/Ciclo_del_agua_E1.glb",
+      "ruta": "ar/Ciclo_del_agua_E1.glb",
+      "bytes": 23718668,
+      "sha256": "2a5bc9b3b1f81a90d8611dabd652ee1ae2c250ef818a4fed5efa098f0b421421"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/targets_estacion1_qr.mind",
+      "ruta": "ar/targets_estacion1_qr.mind",
+      "bytes": 758211,
+      "sha256": "1b4b2ff00e48b645ebe6087be95ec9aed0227a6f738a40fe96342320f7796fe8"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/Estacion_evolutiva_E2.glb?v=20261127",
+      "ruta": "ar/Estacion_evolutiva_E2.glb",
+      "bytes": 19000244,
+      "sha256": "bb60fe2b57ec904bec0337e3fc9a9be3fc32b64894b2186d762d8f2a7a247c18"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/targets_estacion2_qr.mind",
+      "ruta": "ar/targets_estacion2_qr.mind",
+      "bytes": 780495,
+      "sha256": "698d002a7b171d7dd8e1bb54451424c0659d75afefe4f36127b6d954a690df3f"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/Pez_E3.glb?v=20261127",
+      "ruta": "ar/Pez_E3.glb",
+      "bytes": 28971548,
+      "sha256": "98be5a9e2cb3043e5934fb72e166ac3971d3d3d6daade65bfd2d7e01703ae9df"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/targets_estacion3_qr.mind",
+      "ruta": "ar/targets_estacion3_qr.mind",
+      "bytes": 785588,
+      "sha256": "68d3e5ef0ba76a505509511db9b42421dcd67c0a4712885e0974dd6087534cd9"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/Peces_E4.glb",
+      "ruta": "ar/Peces_E4.glb",
+      "bytes": 21227144,
+      "sha256": "af87759c51b39651982f115c8ddd325fe9293649bbfab94ae2a6b1bd5fb23c93"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/targets_estacion4_qr.mind",
+      "ruta": "ar/targets_estacion4_qr.mind",
+      "bytes": 785393,
+      "sha256": "5e727cc3eeee3e0576dd5629786bb9235ff8c7e42168547ad2de5716dd522e1e"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-es-02a2e06d8b.mp3",
+      "ruta": "ar/audio/quibar-estacion1-es-02a2e06d8b.mp3",
+      "bytes": 3330759,
+      "sha256": "2c2ac20468fa6cfe7fe168a8b970635acfa8fec69be082a925f72ea4b5198e7a"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-en-e0faa63df0.mp3",
+      "ruta": "ar/audio/quibar-estacion1-en-e0faa63df0.mp3",
+      "bytes": 3079148,
+      "sha256": "68f4a1fa4a6925c3176132c343f5e2f9b1f41259b958fdbabac8006a738246b1"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/audio/quibar_estacion2-es.mp3",
+      "ruta": "ar/audio/quibar_estacion2-es.mp3",
+      "bytes": 5685595,
+      "sha256": "47a87626c57f6e584f1369a6a8c2b6376dc5f983aaef38faa215a2403586545b"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/audio/quibar_estacion2-en.mp3",
+      "ruta": "ar/audio/quibar_estacion2-en.mp3",
+      "bytes": 4992201,
+      "sha256": "9b0ecdf069b199c575a12f63f7e6360098a5f0282f95e5c73e9b5bf20d8ad03d"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/audio/quibar-estacion3-es-f7e619a71a.mp3",
+      "ruta": "ar/audio/quibar-estacion3-es-f7e619a71a.mp3",
+      "bytes": 2990123,
+      "sha256": "b408109a92fe67b804d3e2aa5ce2de52aed5a4d30df76edae668c1b83509a32a"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/audio/quibar-estacion3-en-ceabc2e7ed.mp3",
+      "ruta": "ar/audio/quibar-estacion3-en-ceabc2e7ed.mp3",
+      "bytes": 2769440,
+      "sha256": "d73bdda543b0e734c94763c50ec858288e9e7b80dc805b2d8f215fb0bb7961ec"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/audio/quibar-estacion4-es-7359e1c34d.mp3",
+      "ruta": "ar/audio/quibar-estacion4-es-7359e1c34d.mp3",
+      "bytes": 4416617,
+      "sha256": "044e89cd7b1f6279a3984f57387b4b1f5b2169021ef2d654871cea9c8982d046"
+    },
+    {
+      "url": "https://assets.ambidiestro.dev/ar/audio/quibar-estacion4-en-256a93c1ed.mp3",
+      "ruta": "ar/audio/quibar-estacion4-en-256a93c1ed.mp3",
+      "bytes": 4376911,
+      "sha256": "adbc7c15042f23b9c4abd0730612b83c28ae43ee44439263cc88d7f3e8a79ca0"
+    }
+  ]
+}

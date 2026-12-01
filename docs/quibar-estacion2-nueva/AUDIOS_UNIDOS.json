@@ -1,0 +1,166 @@
+[
+  {
+    "estacionId": 2,
+    "idioma": "es",
+    "archivo": "quibar_estacion2-es.mp3",
+    "urlAudio": "https://assets.ambidiestro.dev/ar/audio/quibar_estacion2-es.mp3",
+    "bytes": 5685595,
+    "sha256": "47a87626c57f6e584f1369a6a8c2b6376dc5f983aaef38faa215a2403586545b",
+    "duracion": 355.286531,
+    "frecuencia": 44100,
+    "tramos": [
+      {
+        "etapa": 0,
+        "inicio": 0,
+        "fin": 37.32898,
+        "original": "es_1.mp3",
+        "sha256Original": "f6204c12e63fe3b1d79de887ce36ed5e673826a537c8a147e895afad500400d6"
+      },
+      {
+        "etapa": 1,
+        "inicio": 37.72898,
+        "fin": 71.453061,
+        "original": "es_2.mp3",
+        "sha256Original": "010d220d98ed52d52151be8387e3a9e8e10da5da261f271e4592ae5fc84ab99e"
+      },
+      {
+        "etapa": 2,
+        "inicio": 71.853061,
+        "fin": 101.893878,
+        "original": "es_3.mp3",
+        "sha256Original": "9ef79e08065aaa7f29ee5c73a0aeebe699955c40020f18f4344faec5e31b9801"
+      },
+      {
+        "etapa": 3,
+        "inicio": 102.293878,
+        "fin": 139.779592,
+        "original": "es_4.mp3",
+        "sha256Original": "6db322097b1b2b799c91a55ce15dd842a4c49652255e07576a1d858571fb04e1"
+      },
+      {
+        "etapa": 4,
+        "inicio": 140.179592,
+        "fin": 176.385306,
+        "original": "es_5.mp3",
+        "sha256Original": "81cc6391b1b0d96bc52faacba0003bc8ef594eb51aa492a33a730122e1df0069"
+      },
+      {
+        "etapa": 5,
+        "inicio": 176.785306,
+        "fin": 210.509388,
+        "original": "es_6.mp3",
+        "sha256Original": "d90415a13ec55ce776619530cdfccffa44e771dd0009c9b79fa44423ca915eb6"
+      },
+      {
+        "etapa": 6,
+        "inicio": 210.909388,
+        "fin": 247.820408,
+        "original": "es_7.mp3",
+        "sha256Original": "386a8056dd662a97ae3848a80536e66d88e0768c04ece26109cfe6de07120a63"
+      },
+      {
+        "etapa": 7,
+        "inicio": 248.220408,
+        "fin": 284.974694,
+        "original": "es_8.mp3",
+        "sha256Original": "20e16963ab35cd24505810e2e835fc462e0598d71ed18cb1e6533a2d54061493"
+      },
+      {
+        "etapa": 8,
+        "inicio": 285.374694,
+        "fin": 320.84898,
+        "original": "es_9.mp3",
+        "sha256Original": "0288d2868b69a46097d884149c4c7fee0bc4df9f0f8d079b592905f38f215193"
+      },
+      {
+        "etapa": 9,
+        "inicio": 321.24898,
+        "fin": 355.286531,
+        "original": "es_10.mp3",
+        "sha256Original": "51370aca36eea8a9cf0260a99c16e966ae9ebf5dae3491d5f068351a986232f4"
+      }
+    ]
+  },
+  {
+    "estacionId": 2,
+    "idioma": "en",
+    "archivo": "quibar_estacion2-en.mp3",
+    "urlAudio": "https://assets.ambidiestro.dev/ar/audio/quibar_estacion2-en.mp3",
+    "bytes": 4992201,
+    "sha256": "9b0ecdf069b199c575a12f63f7e6360098a5f0282f95e5c73e9b5bf20d8ad03d",
+    "duracion": 311.949388,
+    "frecuencia": 44100,
+    "tramos": [
+      {
+        "etapa": 0,
+        "inicio": 0,
+        "fin": 33.07102,
+        "original": "en_1.mp3",
+        "sha256Original": "6b97aa366096591f5c2cf8ec0419b0c24569776dcdbb4d7c340d9dbc8d7441f4"
+      },
+      {
+        "etapa": 1,
+        "inicio": 33.47102,
+        "fin": 64.478367,
+        "original": "en_2.mp3",
+        "sha256Original": "c410f2655421d5bd685d6afd55b5bfb04b8131419ab80299514ef1ec27d3daa3"
+      },
+      {
+        "etapa": 2,
+        "inicio": 64.878367,
+        "fin": 91.314286,
+        "original": "en_3.mp3",
+        "sha256Original": "cf25f309dc24a86baf1eafd24895433f6a24edea42ce755f8c9702af56e17f2f"
+      },
+      {
+        "etapa": 3,
+        "inicio": 91.714286,
+        "fin": 124.863673,
+        "original": "en_4.mp3",
+        "sha256Original": "e8980d7a042496dd793470fe7b84d702e08e83b966e28572aba39428cea7e720"
+      },
+      {
+        "etapa": 4,
+        "inicio": 125.263673,
+        "fin": 157.289796,
+        "original": "en_5.mp3",
+        "sha256Original": "a2e60c98cd75a8e38559089d6212f2a8b418132ab1aba98e60f72d5223ccb599"
+      },
+      {
+        "etapa": 5,
+        "inicio": 157.689796,
+        "fin": 186.842449,
+        "original": "en_6.mp3",
+        "sha256Original": "a6785fc1a3c0d444c7da31eef83ef03ef159873296eae9cd11200b63023d0cec"
+      },
+      {
+        "etapa": 6,
+        "inicio": 187.242449,
+        "fin": 220.078367,
+        "original": "en_7.mp3",
+        "sha256Original": "d7b5f0ee4c4c0d681aceee9898a110327ff87be9cb93f677ea1bea295060099e"
+      },
+      {
+        "etapa": 7,
+        "inicio": 220.478367,
+        "fin": 253.314286,
+        "original": "en_8.mp3",
+        "sha256Original": "d3a11a25326547151e092136c29c60891fb030f31da3428a40b132f803c0ad31"
+      },
+      {
+        "etapa": 8,
+        "inicio": 253.714286,
+        "fin": 283.363265,
+        "original": "en_9.mp3",
+        "sha256Original": "b2312e9f930ea45ee6f2f72886214d6b1b6dad86d72a656f51efe7afdd6758c1"
+      },
+      {
+        "etapa": 9,
+        "inicio": 283.763265,
+        "fin": 311.949388,
+        "original": "en_10.mp3",
+        "sha256Original": "a62390cec9c964a65326fee72540757525c970c3a2a0f5d9dac62c49e08832a3"
+      }
+    ]
+  }
+]

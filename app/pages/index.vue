@@ -4,7 +4,10 @@ import { identidadEstaciones as temas, nombreEstacion } from '~~/shared/identida
 const { t } = useIdioma()
 
 const { estaciones, cargar } = useCatalogo()
-const { secuencia, cargado, puedeAcceder, error, estacionesVisitadas } = usePasaporte()
+const { secuencia, puedeAcceder, error, estacionesVisitadas } = usePasaporte()
+const modoAbierto = ref(false)
+const estacionElegida = ref(1)
+function elegir(id: number) { estacionElegida.value = id; modoAbierto.value = true }
 onMounted(cargar)
 useSeoMeta({ title: () => t('Explora Angostura | Angostura AR') })
 const completada = (id: number) => secuencia.value.completadas.some(estacion => estacion === id)
@@ -12,6 +15,10 @@ const completada = (id: number) => secuencia.value.completadas.some(estacion => 
 
 <template>
   <div class="expedition-page space-y-8 sm:space-y-12">
+    <ElegirRecorrido
+      v-model="modoAbierto"
+      :estacion="estacionElegida"
+    />
     <section :class="$style.portada">
       <div :class="$style.introduccion">
         <p class="brand-kicker">
@@ -25,10 +32,10 @@ const completada = (id: number) => secuencia.value.completadas.some(estacion => 
         </p>
         <div class="flex flex-wrap gap-3">
           <UButton
-            :to="cargado ? `/estacion/${secuencia.siguiente || 1}` : '/descargas'"
             size="lg"
             icon="i-lucide-arrow-up-right"
             class="min-h-12 font-semibold"
+            @click="elegir(secuencia.siguiente || 1)"
           >
             {{ t(secuencia.libre ? 'Volver a explorar' : 'Comenzar a explorar') }}
           </UButton>
@@ -94,7 +101,7 @@ const completada = (id: number) => secuencia.value.completadas.some(estacion => 
           </h2>
         </div>
         <p class="max-w-xs text-sm leading-relaxed text-muted">
-          {{ t("Escanea, explora y responde el desafío para abrir la siguiente estación.") }}
+          {{ t("Elige el modo guiado para completar desafíos o explora cualquier estación en modo libre.") }}
         </p>
       </div>
       <UAlert
@@ -128,13 +135,12 @@ const completada = (id: number) => secuencia.value.completadas.some(estacion => 
             <div class="mt-5 flex items-center justify-between gap-3 border-t border-default pt-4">
               <span class="text-xs text-muted">{{ t("Modelo 3D · Guía de Quibar") }}</span>
               <UButton
-                :to="puedeAcceder(estacion.id) ? `/estacion/${estacion.id}` : undefined"
-                :disabled="!puedeAcceder(estacion.id)"
-                :icon="puedeAcceder(estacion.id) ? 'i-lucide-arrow-up-right' : 'i-lucide-lock-keyhole'"
+                icon="i-lucide-arrow-up-right"
                 :variant="puedeAcceder(estacion.id) ? 'solid' : 'soft'"
                 class="min-h-11 shrink-0"
+                @click="elegir(estacion.id)"
               >
-                {{ t(puedeAcceder(estacion.id) ? 'Explorar' : completada(estacion.id) ? 'Completada' : 'Bloqueada') }}
+                {{ t('Explorar') }}
               </UButton>
             </div>
           </div>

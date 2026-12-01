@@ -20,12 +20,8 @@ logs
 .DS_Store
 .fleet
 .idea
-tmp/pdfs
-tmp/ppt-revision
-tmp/ui-v2
-tmp/quibar-audios
+tmp/
 output
-tests
 contenido
 scripts/exportar-audios-quibar.mjs
 scripts/exportar-guiones-quibar.mjs

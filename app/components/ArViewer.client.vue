@@ -12,14 +12,17 @@ import { fichaDeEtapa } from '~~/shared/informacion'
 import { crearSeguimiento, CONFIG_SEGUIMIENTO, type MotorSeguimiento } from '~~/lib/ar/seguimiento'
 import type { PuntoInformacion } from '~~/lib/ar/etiquetas'
 import { detalleExploracion } from '~~/shared/exploracion'
+import { combinarTargets, crearSelectorTarget, type CompiladorTargets } from '~~/lib/ar/targets'
+import type { Estacion } from '~~/shared/catalogo'
 
 const { t, idioma } = useIdioma()
 
-const props = defineProps<{ idEstacion: number, urlGlb: string, urlMind: string }>()
-const route = useRoute()
-const idActivo = computed(() => Number(route.params.id))
+const props = defineProps<{ idEstacion: number, urlGlb: string, urlMind: string, catalogoLibre?: readonly Estacion[] }>()
+const libre = computed(() => !!props.catalogoLibre?.length)
+const seleccionada = ref({ id: props.idEstacion, urlGlb: props.urlGlb, urlMind: props.urlMind })
+const idActivo = computed(() => seleccionada.value.id)
 const configuracion = computed(() => presentaciones[idActivo.value])
-const provisional = computed(() => configuracion.value?.recursoProvisional === props.urlGlb)
+const provisional = computed(() => configuracion.value?.recursoProvisional === seleccionada.value.urlGlb)
 const emit = defineEmits<{
   salir: []
   detectado: [idEstacion: number]
@@ -82,6 +85,8 @@ type Sesion = {
   controller?: Controlador
   resize?: ResizeObserver
   modelUrl?: string
+  cargaModelo?: AbortController
+  modelo?: ModeloAr & Nodo
   presentacion?: ReturnType<typeof crearPresentacion>
   frame?: number
   anterior?: number
@@ -100,14 +105,18 @@ const botonFicha = ref<HTMLButtonElement>()
 const controles = ref<{ reproducir: () => void }>()
 const punto = ref<PuntoInformacion | null>(null)
 const resaltado = ref(false)
-const detalle = computed(() => detalleExploracion(props.idEstacion, etapaActual.value, idioma.value, t(etapas.value[etapaActual.value]?.nombre)))
-const ficha = computed(() => fichaDeEtapa(props.idEstacion, etapaActual.value, idioma.value))
+const detalle = computed(() => detalleExploracion(idActivo.value, etapaActual.value, idioma.value, t(etapas.value[etapaActual.value]?.nombre)))
+const ficha = computed(() => fichaDeEtapa(idActivo.value, etapaActual.value, idioma.value))
+const cambiandoModelo = ref(false)
 const estado = ref<'listo' | 'cargando' | 'buscando' | 'detectado' | 'pausado' | 'error'>('listo')
 const mensaje = ref('')
 const aviso = ref('')
 const etapas = ref<readonly EtapaAr[]>([])
 const etapaActual = ref(0)
 const reproduciendo = ref(false)
+const enPaseo = ref(false)
+const escenarioQuibar = ref<HTMLElement>()
+const reservaQuibar = ref(160)
 const revisionRelato = ref(0)
 const voz = ref<EstadoVoz>('sin-audio')
 const modoGesto = ref<'girar' | 'mover'>('girar')
@@ -119,8 +128,8 @@ const activo = computed(() => ['buscando', 'detectado'].includes(estado.value))
 const estadoTexto = computed(() => ({
   listo: 'Activa la cámara para comenzar.',
   cargando: 'Preparando el modelo y la cámara…',
-  buscando: 'Apunta al QR de esta estación',
-  detectado: modoAnclaje.value === 'camara' ? 'Puedes apartar la cámara del QR' : recuperando.value ? 'Recuperando el QR…' : 'Sigue el QR con la cámara',
+  buscando: libre.value ? 'Escanea el QR de cualquier estación' : 'Apunta al QR de esta estación',
+  detectado: libre.value ? 'Escanea otro QR para cambiar de estación' : modoAnclaje.value === 'camara' ? 'Puedes apartar la cámara del QR' : recuperando.value ? 'Recuperando el QR…' : 'Sigue el QR con la cámara',
   pausado: 'Cámara apagada. Puedes reanudar la experiencia.',
   error: mensaje.value
 })[estado.value])
@@ -171,6 +180,7 @@ function liberarModelo(root: Nodo) {
 }
 
 function detener() {
+  cambiandoModelo.value = false
   const actual = sesion
   sesion = undefined
   if (!actual) return
@@ -181,6 +191,7 @@ function detener() {
   cancelAnimationFrame(actual.framePunto ?? 0)
   cancelAnimationFrame(actual.frame ?? 0)
   actual.abort.abort()
+  actual.cargaModelo?.abort()
   actual.resize?.disconnect()
   actual.presentacion?.liberar()
   actual.informacion?.liberar()
@@ -236,8 +247,9 @@ async function iniciar() {
   const actual: Sesion = { abort: new AbortController() }
   sesion = actual
   const { signal } = actual.abort
-  const id = idActivo.value
-  const config = configuracion.value
+  const catalogo = libre.value ? [...props.catalogoLibre!] : [{ ...seleccionada.value }]
+  let indiceTarget = libre.value ? -1 : 0
+  let targetFallido = -1
   reconocida.value = false
   recuperando.value = false
   estado.value = 'cargando'
@@ -247,14 +259,13 @@ async function iniciar() {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       throw new Error('La cámara requiere HTTPS y un navegador compatible.')
     }
-    if (!config || id !== props.idEstacion) throw new Error('La ruta y el catálogo de la estación no coinciden.')
-    const glbUrl = validarUrlAr(props.urlGlb, 'glb')
-    const mindUrl = validarUrlAr(props.urlMind, 'mind')
+    if (!catalogo.length || catalogo.some(e => !presentaciones[e.id])) throw new Error('Estación no encontrada.')
     await cargarMotorAr()
     signal.throwIfAborted()
-    const model = await leerRecursoAr(glbUrl, signal)
-    validarGlb(model)
-    const targets = await leerRecursoAr(mindUrl, signal)
+    const buffers: ArrayBuffer[] = []
+    for (const estacion of catalogo) buffers.push(await leerRecursoAr(validarUrlAr(estacion.urlMind, 'mind'), signal))
+    const { Compiler } = (window as unknown as { MINDAR: { IMAGE: { Compiler: new () => CompiladorTargets } } }).MINDAR.IMAGE
+    const targets = libre.value ? combinarTargets(Compiler, buffers) : buffers[0]!
     signal.throwIfAborted()
 
     const scene = document.createElement('a-scene') as Escena
@@ -274,9 +285,7 @@ async function iniciar() {
     const anchor = document.createElement('a-entity') as Ancla
     // Cada estación tiene su propio .mind: su primer target siempre es el índice 0.
     anchor.setAttribute('mindar-image-target', 'targetIndex: 0')
-    const entity = document.createElement('a-entity')
     const contenedor = document.createElement('a-entity') as HTMLElement & { object3D: ObjetoAr }
-    contenedor.append(entity)
     if (modoAnclaje.value === 'camara') {
       contenedor.setAttribute('visible', 'false')
       contenedor.setAttribute('position', `0 0 -${DISTANCIA_MODELO}`)
@@ -288,25 +297,106 @@ async function iniciar() {
     await loaded
     scene.removeAttribute('inspector')
     scene.renderer?.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
-    const modelLoaded = esperar(entity, 'model-loaded', signal, 'model-error')
-    // GLTFLoader no cancela la decodificación cuando se abandona la estación.
-    let modelo: ModeloAr | undefined
-    entity.addEventListener('model-loaded', (event) => {
-      const cargado = (event as CustomEvent<{ model: ModeloAr & Nodo }>).detail.model
-      if (signal.aborted) liberarModelo(cargado)
-      else modelo = cargado
-    }, { once: true })
-    actual.modelUrl = URL.createObjectURL(new Blob([model], { type: 'model/gltf-binary' }))
-    entity.setAttribute('gltf-model', actual.modelUrl)
-    await modelLoaded
-    signal.throwIfAborted()
-    if (!modelo) throw new Error('No se pudo leer la escena del GLB.')
     const three = (window as unknown as { AFRAME: { THREE: MotorThree & MotorInformacion & MotorSeguimiento } }).AFRAME.THREE
-    const seguimiento = crearSeguimiento(three)
-    actual.informacion = prepararInformacion(three, modelo, id)
-    actual.presentacion = crearPresentacion(three, modelo, contenedor.object3D, { ...config, anclaje: modoAnclaje.value })
-    etapas.value = actual.presentacion.etapas
-    aviso.value = actual.presentacion.aviso
+    let seguimiento = crearSeguimiento(three)
+    let aplicada: number[] | null = null
+    let dimensiones: number[][] = []
+    let redimensionar = () => {}
+    const detectar = () => {
+      if (cambiandoModelo.value || !actual.presentacion) return
+      estado.value = 'detectado'
+      contenedor.object3D.visible = true
+      reconocida.value = true
+      if (!actual.reconocida) {
+        actual.reconocida = true
+        prepararRelato()
+        establecerReproduccion(true)
+      } else if (actual.reanudarAlDetectar) establecerReproduccion(true, false)
+      actual.reanudarAlDetectar = false
+      emit('detectado', idActivo.value)
+    }
+    const cargarEstacion = async (indice: number, matriz?: number[]) => {
+      actual.cargaModelo?.abort()
+      const carga = new AbortController()
+      actual.cargaModelo = carga
+      const cancelar = () => carga.abort()
+      signal.addEventListener('abort', cancelar, { once: true })
+      const estacion = catalogo[indice]!
+      indiceTarget = indice
+      establecerReproduccion(false)
+      fichaAbierta.value = false
+      cambiandoModelo.value = true
+      estado.value = 'buscando'
+      reconocida.value = false
+      actual.reconocida = false
+      actual.reanudarAlDetectar = false
+      seleccionada.value = estacion
+      etapaActual.value = 0
+      etapas.value = []
+      revisionRelato.value++
+      punto.value = null
+      resaltado.value = false
+      actual.presentacion?.liberar()
+      actual.informacion?.liberar()
+      actual.presentacion = undefined
+      actual.informacion = undefined
+      if (actual.modelo) liberarModelo(actual.modelo)
+      actual.modelo = undefined
+      // La escena, el vídeo y el controlador sobreviven al cambio de modelo.
+      const hijos = [...(contenedor.object3D as ObjetoAr & { children: ObjetoAr[] }).children]
+      hijos.forEach(hijo => contenedor.object3D.remove(hijo))
+      contenedor.replaceChildren()
+      contenedor.object3D.visible = false
+      if (actual.modelUrl) URL.revokeObjectURL(actual.modelUrl)
+      actual.modelUrl = undefined
+      seguimiento = crearSeguimiento(three)
+      aplicada = null
+      anchor.components['mindar-image-target'].updateWorldMatrix(null)
+      if (dimensiones[indice]) anchor.components['mindar-image-target'].setupMarker(dimensiones[indice]!)
+      if (matriz) seguimiento.recibir(matriz, performance.now())
+      let blob: string | undefined
+      try {
+        const buffer = await leerRecursoAr(validarUrlAr(estacion.urlGlb, 'glb'), carga.signal)
+        validarGlb(buffer)
+        const entity = document.createElement('a-entity')
+        contenedor.append(entity)
+        let modelo: (ModeloAr & Nodo) | undefined
+        entity.addEventListener('model-loaded', (event) => {
+          const cargado = (event as CustomEvent<{ model: ModeloAr & Nodo }>).detail.model
+          if (carga.signal.aborted) liberarModelo(cargado)
+          else modelo = cargado
+        }, { once: true })
+        const loaded = esperar(entity, 'model-loaded', carga.signal, 'model-error')
+        blob = URL.createObjectURL(new Blob([buffer], { type: 'model/gltf-binary' }))
+        entity.setAttribute('gltf-model', blob)
+        await loaded
+        carga.signal.throwIfAborted()
+        if (!modelo) throw new Error('No se pudo leer la escena del GLB.')
+        actual.modelo = modelo
+        actual.modelUrl = blob
+        blob = undefined
+        actual.informacion = prepararInformacion(three, modelo, estacion.id)
+        actual.presentacion = crearPresentacion(three, modelo, contenedor.object3D, { ...presentaciones[estacion.id]!, anclaje: modoAnclaje.value })
+        etapas.value = actual.presentacion.etapas
+        aviso.value = actual.presentacion.aviso
+        redimensionar()
+        cambiandoModelo.value = false
+        if (matriz && (modoAnclaje.value === 'camara' || seguimiento.leer(performance.now()).matriz)) detectar()
+      } catch (error) {
+        if (!carga.signal.aborted) {
+          cambiandoModelo.value = false
+          if (!libre.value) throw error
+          aviso.value = 'No se pudo cargar esta estación. Comprueba las descargas y vuelve a escanear.'
+          targetFallido = indice
+          indiceTarget = -1
+        }
+      } finally {
+        signal.removeEventListener('abort', cancelar)
+        if (blob) URL.revokeObjectURL(blob)
+      }
+    }
+    if (!libre.value) await cargarEstacion(0)
+    signal.throwIfAborted()
 
     const video = document.createElement('video')
     actual.video = video
@@ -323,18 +413,23 @@ async function iniciar() {
     const { Controller } = (window as unknown as {
       MINDAR: { IMAGE: { Controller: new (options: Record<string, unknown>) => Controlador } }
     }).MINDAR.IMAGE
+    const elegirTarget = crearSelectorTarget()
     const controller = new Controller({
       inputWidth: video.videoWidth, inputHeight: video.videoHeight, maxTrack: 1,
       ...CONFIG_SEGUIMIENTO,
       onUpdate: (data: Actualizacion) => {
-        if (!signal.aborted && data.type === 'updateMatrix' && data.targetIndex === 0) {
-          seguimiento.recibir(data.worldMatrix ?? null, performance.now())
-        }
+        if (signal.aborted || data.type !== 'updateMatrix' || data.targetIndex === undefined) return
+        const indice = data.targetIndex
+        if (!data.worldMatrix && indice === targetFallido) targetFallido = -1
+        if (indice === indiceTarget) seguimiento.recibir(data.worldMatrix ?? null, performance.now())
+        if (libre.value && catalogo[indice] && indice !== indiceTarget && indice !== targetFallido && !fichaAbierta.value
+          && elegirTarget(indice, !!data.worldMatrix, performance.now())) void cargarEstacion(indice, data.worldMatrix!)
       }
     })
     actual.controller = controller
     const { dimensions } = controller.addImageTargetsFromBuffer(targets)
-    if (dimensions.length !== 1) throw new Error('Cada estación debe tener un .mind con un único target.')
+    dimensiones = dimensions
+    if (dimensions.length !== catalogo.length) throw new Error('Los QR no coinciden con el catálogo.')
     anchor.components['mindar-image-target'].setupMarker(dimensions[0]!)
     const resize = () => {
       if (signal.aborted || !superficie.value) return
@@ -350,10 +445,14 @@ async function iniciar() {
       })
       scene.camera.updateProjectionMatrix()
       const proyeccion = scene.camera.projectionMatrix.elements
-      // La cámara y el modelo ocupan un área distinta del panel de lectura.
-      if (modoAnclaje.value === 'camara') contenedor.object3D.position.y = 0
-      actual.presentacion?.resize(proyeccion, 0.9)
+      // Reserva el suelo del presentador y los controles superiores, sin achicar
+      // el vídeo ni desplazar físicamente el modelo cuando está unido al QR.
+      reservaQuibar.value = (escenarioQuibar.value?.clientHeight ?? 150) + 12
+      const arriba = height < 300 ? 88 : 110
+      if (modoAnclaje.value === 'camara') contenedor.object3D.position.y = (reservaQuibar.value - arriba) / height * DISTANCIA_MODELO / proyeccion[5]!
+      actual.presentacion?.resize(proyeccion, Math.max(0.2, Math.min(0.85, (height - reservaQuibar.value - arriba) / height)))
     }
+    redimensionar = resize
     actual.resize = new ResizeObserver(resize)
     actual.resize.observe(superficie.value!)
     if (cabecera.value) actual.resize.observe(cabecera.value)
@@ -366,7 +465,7 @@ async function iniciar() {
       ;(enPantalla ? camera : anchor).object3D.add(contenedor.object3D)
       contenedor.object3D.position.set(0, 0, enPantalla ? -DISTANCIA_MODELO : 0)
       contenedor.object3D.visible = !!actual.reconocida
-      actual.presentacion!.cambiarAnclaje(modo)
+      actual.presentacion?.cambiarAnclaje(modo)
       if (actual.reconocida) {
         estado.value = enPantalla || disponible ? 'detectado' : 'buscando'
         if (estado.value === 'buscando') {
@@ -380,7 +479,6 @@ async function iniciar() {
       resize()
     }
     let ultimoPunto = 0
-    let aplicada: number[] | null = null
     const seguirPunto = (ahora: number) => {
       if (signal.aborted) return
       const lectura = seguimiento.leer(ahora)
@@ -393,35 +491,23 @@ async function iniciar() {
         ultimoPunto = ahora
         const area = superficie.value
         punto.value = estado.value === 'detectado' && area
-          ? actual.informacion!.posicion(etapaActual.value, scene.camera, area.clientWidth, area.clientHeight)
+          ? actual.informacion?.posicion(etapaActual.value, scene.camera, area.clientWidth, area.clientHeight) ?? null
           : null
+        if (punto.value) punto.value.reservaInferior = reservaQuibar.value
       }
       actual.framePunto = requestAnimationFrame(seguirPunto)
     }
     actual.framePunto = requestAnimationFrame(seguirPunto)
-    anchor.addEventListener('targetFound', () => {
-      estado.value = 'detectado'
-      if (modoAnclaje.value === 'camara') {
-        contenedor.object3D.visible = true
-      }
-      reconocida.value = true
-      if (!actual.reconocida) {
-        actual.reconocida = true
-        prepararRelato()
-        establecerReproduccion(true)
-      } else if (actual.reanudarAlDetectar) establecerReproduccion(true, false)
-      actual.reanudarAlDetectar = false
-      emit('detectado', id)
-    }, { signal })
+    anchor.addEventListener('targetFound', detectar, { signal })
     anchor.addEventListener('targetLost', () => {
-      if (modoAnclaje.value === 'camara') return
+      if (modoAnclaje.value === 'camara' || cambiandoModelo.value) return
       actual.reanudarAlDetectar = reproduciendo.value
       establecerReproduccion(false)
       estado.value = 'buscando'
-      emit('perdido', id)
+      emit('perdido', idActivo.value)
     }, { signal })
     controller.dummyRun(video)
-    if (scene.canvas) activarGestos(scene.canvas, actual.presentacion, signal, () => estado.value === 'detectado', () => modoGesto.value, (x, y) => {
+    if (scene.canvas) activarGestos(scene.canvas, { girar: (x, y) => actual.presentacion?.girar(x, y), acercar: f => actual.presentacion?.acercar(f), mover: (x, y) => actual.presentacion?.mover(x, y) }, signal, () => estado.value === 'detectado', () => modoGesto.value, (x, y) => {
       if (actual.informacion?.contiene(x, y, scene.camera)) void abrirFicha()
     })
     estado.value = 'buscando'
@@ -438,7 +524,7 @@ async function iniciar() {
 }
 
 function prepararRelato() {
-  voz.value = narracionDeEtapa({ id: props.idEstacion, urlGlb: props.urlGlb }, etapaActual.value, undefined, idioma.value)
+  voz.value = narracionDeEtapa(seleccionada.value, etapaActual.value, undefined, idioma.value)?.urlAudio
     ? 'cargando'
     : 'sin-audio'
 }
@@ -449,7 +535,7 @@ function fotograma(actual: Sesion, ahora: number) {
   const delta = actual.anterior === undefined ? 0 : Math.min(0.1, (ahora - actual.anterior) / 1000)
   actual.anterior = ahora
   // La voz en carga detiene el reloj 3D; al final de etapa se espera al MP3.
-  if (voz.value !== 'cargando' && voz.value !== 'bloqueado') {
+  if (!enPaseo.value && voz.value !== 'cargando' && voz.value !== 'bloqueado') {
     const siguiente = etapas.value[etapaActual.value + 1]?.segundo ?? vista.duracion
     const avance = vista.avanzar(delta, limiteReproduccion(siguiente, vista.duracion, voz.value, etapas.value[etapaActual.value]?.espera))
     if (avance.indice !== etapaActual.value) {
@@ -555,8 +641,9 @@ onMounted(() => {
   }, { signal: eventos.signal })
   window.addEventListener('pagehide', pausar, { signal: eventos.signal })
 })
-watch(() => [route.params.id, props.idEstacion, props.urlGlb, props.urlMind], () => {
+watch(() => [props.idEstacion, props.urlGlb, props.urlMind, props.catalogoLibre], () => {
   detener()
+  seleccionada.value = { id: props.idEstacion, urlGlb: props.urlGlb, urlMind: props.urlMind }
   estado.value = 'listo'
 })
 watch(modoAnclaje, modo => sesion?.cambiarAnclaje?.(modo))
@@ -570,7 +657,7 @@ onBeforeUnmount(() => {
   <section
     :class="$style.visor"
     class="fixed inset-0 z-50 isolate"
-    :aria-label="t(`Visor AR estación ${idEstacion}`)"
+    :aria-label="t(`Visor AR estación ${idActivo}`)"
   >
     <header
       ref="cabecera"
@@ -580,7 +667,7 @@ onBeforeUnmount(() => {
         <p class="brand-kicker">
           {{ t("Angostura AR") }}
         </p><h1 class="text-sm font-bold whitespace-nowrap sm:text-base">
-          {{ t("Estación") }} {{ t(idEstacion) }}
+          {{ libre ? t("Modo libre") : t("Estación") }} {{ reconocida || !libre ? t(idActivo) : '' }}
         </h1>
       </div>
       <button
@@ -624,7 +711,7 @@ onBeforeUnmount(() => {
         role="status"
         aria-live="polite"
       >
-        <span :class="estado === 'detectado' && $style.detectada" />{{ t(estadoTexto) }}
+        <span :class="estado === 'detectado' && $style.detectada" />{{ t(cambiandoModelo ? 'Cargando la estación…' : estadoTexto) }}
       </p>
       <div
         v-if="activo && reconocida"
@@ -655,6 +742,11 @@ onBeforeUnmount(() => {
         @abrir="abrirFicha"
       />
       <div
+        ref="escenarioQuibar"
+        :class="$style.paseo"
+        aria-hidden="true"
+      />
+      <div
         v-if="!activo"
         :class="$style.espera"
       >
@@ -663,7 +755,7 @@ onBeforeUnmount(() => {
           class="size-12"
         /></span>
         <h2 class="mt-5 text-2xl font-bold">
-          {{ t("Una nueva forma de mirar") }}
+          {{ t(libre ? "Cuatro estaciones, una cámara" : "Una nueva forma de mirar") }}
         </h2>
         <p class="mt-3 max-w-sm text-sm leading-relaxed text-slate-300">
           {{ t("Activa la cámara y encuadra el QR completo, con buena luz y sin reflejos. Tras reconocerlo, elige Fijo en pantalla o Seguir QR.") }}
@@ -695,16 +787,19 @@ onBeforeUnmount(() => {
       <ControlesAr
         ref="controles"
         v-model:modo-gesto="modoGesto"
-        :id-estacion="idEstacion"
-        :url-glb="urlGlb"
+        :id-estacion="idActivo"
+        :libre="libre"
+        :url-glb="seleccionada.urlGlb"
         :detectado="estado === 'detectado'"
         :activo="activo"
-        :cargando="cargando"
+        :cargando="cargando || cambiandoModelo"
         :pausado="estado === 'pausado'"
         :etapas="etapas"
         :etapa-actual="etapaActual"
         :reproduciendo="reproduciendo"
         :revision-relato="revisionRelato"
+        :escenario-quibar="escenarioQuibar"
+        @interludio="enPaseo = $event"
         @etapa="cambiarEtapa"
         @reproduccion="establecerReproduccion"
         @voz="cambiarVoz"
@@ -717,11 +812,16 @@ onBeforeUnmount(() => {
           <slot name="acciones" />
         </template>
       </ControlesAr>
+      <NuxtLink
+        v-if="!libre && estado === 'listo'"
+        to="/explorar"
+        class="mt-3 block text-center text-sm font-bold text-primary"
+      >{{ t('¿Prefieres escanear cualquier estación? Modo libre') }}</NuxtLink>
     </div>
     <PanelDialogo
       v-model="fichaAbierta"
       :titulo="t(ficha?.titulo || 'Información de la etapa')"
-      :etiqueta="t(`Estación ${idEstacion} · Etapa ${etapaActual + 1} de ${etapas.length || 1}`)"
+      :etiqueta="t(`Estación ${idActivo} · Etapa ${etapaActual + 1} de ${etapas.length || 1}`)"
     >
       <div
         v-if="ficha"
@@ -777,6 +877,8 @@ onBeforeUnmount(() => {
 .cabecera { display: flex; align-items: center; gap: .6rem; padding: .65rem 1rem; border-bottom: 1px solid var(--ui-border); background: var(--ui-bg-elevated); }
 .salir { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-width: 44px; min-height: 44px; font-size: .6rem; cursor: pointer; }
 .escenario { position: relative; overflow: hidden; background: #0b1c29; }
+.paseo { --quibar-alto: clamp(120px, 19dvh, 160px); --quibar-ancho: calc(var(--quibar-alto) * .75); position: absolute; bottom: 0; left: max(12px, calc((100% - 1000px) / 2)); right: calc(max(12px, (100% - 1000px) / 2) + var(--quibar-ancho)); height: var(--quibar-alto); pointer-events: none; z-index: 4; }
+@media (max-height: 450px) and (orientation: landscape) { .paseo { --quibar-alto: 80px; } }
 .estado { position: absolute; top: .75rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .4rem; max-width: calc(100% - 1.5rem); padding: .4rem .75rem; background: #071d2de6; color: white; font-size: .7rem; border: 1px solid #ffffff30; border-radius: 2rem; pointer-events: none; white-space: nowrap; }
 .estado > span { width: 6px; height: 6px; border-radius: 50%; background: #ff8031; flex-shrink: 0; }
 .estado > .detectada { background: #8bbb2f; }

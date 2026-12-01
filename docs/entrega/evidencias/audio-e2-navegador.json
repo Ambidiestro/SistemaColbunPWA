@@ -1,0 +1,142 @@
+[
+  {
+    "idioma": "es",
+    "etapa": 1,
+    "inicio": 0,
+    "fin": 37.32898,
+    "detenido": 37.338321
+  },
+  {
+    "idioma": "es",
+    "etapa": 2,
+    "inicio": 37.72898,
+    "fin": 71.453061,
+    "detenido": 71.462539
+  },
+  {
+    "idioma": "es",
+    "etapa": 3,
+    "inicio": 71.853061,
+    "fin": 101.893878,
+    "detenido": 101.897418
+  },
+  {
+    "idioma": "es",
+    "etapa": 4,
+    "inicio": 102.293878,
+    "fin": 139.779592,
+    "detenido": 139.782862
+  },
+  {
+    "idioma": "es",
+    "etapa": 5,
+    "inicio": 140.179592,
+    "fin": 176.385306,
+    "detenido": 176.396736
+  },
+  {
+    "idioma": "es",
+    "etapa": 6,
+    "inicio": 176.785306,
+    "fin": 210.509388,
+    "detenido": 210.512885
+  },
+  {
+    "idioma": "es",
+    "etapa": 7,
+    "inicio": 210.909388,
+    "fin": 247.820408,
+    "detenido": 247.830503
+  },
+  {
+    "idioma": "es",
+    "etapa": 8,
+    "inicio": 248.220408,
+    "fin": 284.974694,
+    "detenido": 284.984883
+  },
+  {
+    "idioma": "es",
+    "etapa": 9,
+    "inicio": 285.374694,
+    "fin": 320.84898,
+    "detenido": 320.854621
+  },
+  {
+    "idioma": "es",
+    "etapa": 10,
+    "inicio": 321.24898,
+    "fin": 355.286531,
+    "detenido": 355.286531
+  },
+  {
+    "idioma": "en",
+    "etapa": 1,
+    "inicio": 0,
+    "fin": 33.07102,
+    "detenido": 33.077028
+  },
+  {
+    "idioma": "en",
+    "etapa": 2,
+    "inicio": 33.47102,
+    "fin": 64.478367,
+    "detenido": 64.481859
+  },
+  {
+    "idioma": "en",
+    "etapa": 3,
+    "inicio": 64.878367,
+    "fin": 91.314286,
+    "detenido": 91.322827
+  },
+  {
+    "idioma": "en",
+    "etapa": 4,
+    "inicio": 91.714286,
+    "fin": 124.863673,
+    "detenido": 124.874861
+  },
+  {
+    "idioma": "en",
+    "etapa": 5,
+    "inicio": 125.263673,
+    "fin": 157.289796,
+    "detenido": 157.293244
+  },
+  {
+    "idioma": "en",
+    "etapa": 6,
+    "inicio": 157.689796,
+    "fin": 186.842449,
+    "detenido": 186.850862
+  },
+  {
+    "idioma": "en",
+    "etapa": 7,
+    "inicio": 187.242449,
+    "fin": 220.078367,
+    "detenido": 220.085453
+  },
+  {
+    "idioma": "en",
+    "etapa": 8,
+    "inicio": 220.478367,
+    "fin": 253.314286,
+    "detenido": 253.323008
+  },
+  {
+    "idioma": "en",
+    "etapa": 9,
+    "inicio": 253.714286,
+    "fin": 283.363265,
+    "detenido": 283.370355
+  },
+  {
+    "idioma": "en",
+    "etapa": 10,
+    "inicio": 283.763265,
+    "fin": 311.949388,
+    "detenido": 311.949388
+  }
+]

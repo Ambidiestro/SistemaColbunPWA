@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { narracionDeEtapa } from '~~/shared/narraciones'
-import { fotogramaQuibar } from '~~/lib/ar/lectura'
 import type { EstadoVoz } from '~~/lib/ar/reproduccion'
 import { inicioTramo, tiempoRelativo, terminoTramo } from '~~/lib/ar/audio'
+import { energiaVoz, gestoPresentador, pausaParaPaseo, posicionPresentador } from '~~/lib/ar/presentador'
 
 const { t, idioma } = useIdioma()
 
@@ -13,8 +13,9 @@ const props = defineProps<{
   oculto?: boolean
   reproduciendo: boolean
   revision: number
+  escenarioQuibar?: HTMLElement
 }>()
-const emit = defineEmits<{ voz: [estado: EstadoVoz], reproduccion: [valor: boolean], repetir: [] }>()
+const emit = defineEmits<{ voz: [estado: EstadoVoz], reproduccion: [valor: boolean], repetir: [], interludio: [valor: boolean] }>()
 const guia = computed(() => narracionDeEtapa({ id: props.idEstacion, urlGlb: props.urlGlb }, props.etapa, undefined, idioma.value))
 const titulo = computed(() => guia.value?.titulo ?? '¡Exploremos juntos!')
 const texto = computed(() => guia.value?.transcripcion ?? t('Esta etapa aún no tiene narración de audio.'))
@@ -24,6 +25,7 @@ const audio = ref<HTMLAudioElement>()
 const abierto = ref(false)
 const audioAbierto = ref(false)
 const movimientoReducido = ref(false)
+const animarGuia = ref(true)
 const vozSonando = ref(false)
 const estadoVoz = ref<EstadoVoz>('sin-audio')
 const solicitandoAudio = ref(false)
@@ -31,13 +33,74 @@ const error = ref('')
 const segundos = ref(0)
 const volumen = ref(1)
 const avisoVolumen = ref('')
-const fotograma = computed(() => fotogramaQuibar(segundos.value, vozSonando.value && !props.oculto, movimientoReducido.value))
 const eventos = new AbortController()
 let frame = 0
 let solicitud = 0
 let quiereAudio = false
 let tramoPendiente = false
 let temporizador: ReturnType<typeof setTimeout> | undefined
+const reducir = computed(() => movimientoReducido.value || !animarGuia.value)
+const posicion = ref(0.04)
+const distancia = ref(0)
+const impulso = ref(0)
+const vuelta = ref(false)
+const caminando = ref(false)
+const energia = ref(0)
+const gesto = computed(() => gestoPresentador(props.idEstacion, props.etapa, segundos.value / Math.max(1, (guia.value?.fin ?? 30) - inicioTramo(guia.value))))
+const pausaPaseo = computed(() => pausaParaPaseo(guia.value?.urlAudio ?? '', inicioTramo(guia.value), guia.value?.fin ?? 0))
+let paseoUsado = false
+let destinoPendiente: number | undefined
+let paseo: { origen: number, destino: number, progreso: number, duracion: number, recorrido: number, distanciaInicial: number } | undefined
+let framePaseo = 0
+let ultimoPaso = 0
+
+function cancelarPaseo() {
+  cancelAnimationFrame(framePaseo)
+  framePaseo = 0
+  paseo = undefined
+  destinoPendiente = undefined
+  caminando.value = false
+  impulso.value = 0
+  emit('interludio', false)
+}
+function caminar(ahora: number) {
+  framePaseo = 0
+  if (!paseo || !props.reproduciendo || props.oculto || document.hidden) return
+  const delta = ultimoPaso ? Math.min(0.05, (ahora - ultimoPaso) / 1000) : 0
+  ultimoPaso = ahora
+  paseo.progreso = Math.min(1, paseo.progreso + delta / paseo.duracion)
+  const p = paseo.progreso, suave = p * p * (3 - 2 * p)
+  posicion.value = paseo.origen + (paseo.destino - paseo.origen) * suave
+  distancia.value = paseo.distanciaInicial + paseo.recorrido * suave
+  impulso.value = Math.min(1, p / 0.12, (1 - p) / 0.12)
+  if (p < 1) framePaseo = requestAnimationFrame(caminar)
+  else {
+    cancelarPaseo()
+    void reproducir()
+  }
+}
+function iniciarPaseo(destino: number) {
+  if (!props.escenarioQuibar || reducir.value || Math.abs(destino - posicion.value) < 0.025) {
+    posicion.value = destino
+    destinoPendiente = undefined
+    return false
+  }
+  // Pausa interna: no cambia la intención del botón maestro ni rebobina el MP3.
+  quiereAudio = false
+  audio.value?.pause()
+  detenerAnimacion()
+  caminando.value = true
+  emit('interludio', true)
+  const ancho = props.escenarioQuibar.clientWidth
+  const escala = props.escenarioQuibar.clientHeight / 320
+  const recorrido = Math.abs(destino - posicion.value) * ancho
+  paseo = { origen: posicion.value, destino, progreso: 0, duracion: Math.max(0.45, recorrido / 65), recorrido: recorrido / Math.max(0.1, escala), distanciaInicial: distancia.value }
+  vuelta.value = destino < posicion.value
+  destinoPendiente = undefined
+  ultimoPaso = 0
+  framePaseo = requestAnimationFrame(caminar)
+  return true
+}
 
 function publicarEstado(estado: EstadoVoz) {
   estadoVoz.value = estado
@@ -81,6 +144,10 @@ function prepararTramo() {
 }
 function iniciarReloj() {
   if (audio.value?.paused) return
+  if (caminando.value) {
+    audio.value?.pause()
+    return
+  }
   if (!quiereAudio || props.oculto || document.hidden) {
     pausar()
     return
@@ -95,16 +162,20 @@ function iniciarReloj() {
 }
 function detenerAnimacion() {
   vozSonando.value = false
+  energia.value = 0
   pararReloj()
 }
 function audioPausado() {
   detenerAnimacion()
+  if (caminando.value) return
   if (quiereAudio && audio.value?.paused && !audio.value.ended) {
     publicarEstado('pausado')
     emit('reproduccion', false)
   }
 }
 function pausar() {
+  cancelAnimationFrame(framePaseo)
+  framePaseo = 0
   solicitud++
   quiereAudio = false
   solicitandoAudio.value = false
@@ -124,10 +195,27 @@ function alBuscarAudio() {
 function sincronizarAudio() {
   if (!audio.value) return
   segundos.value = tiempoRelativo(audio.value.currentTime, guia.value)
-  if (!tramoPendiente && quiereAudio && terminoTramo(audio.value.currentTime, guia.value)) terminarAudio()
+  energia.value = vozSonando.value && !audio.value.paused ? energiaVoz(guia.value?.urlAudio ?? '', audio.value.currentTime) : 0
+  if (!tramoPendiente && quiereAudio && terminoTramo(audio.value.currentTime, guia.value)) {
+    terminarAudio()
+    return
+  }
+  const pausa = pausaPaseo.value
+  if (!paseoUsado && !reducir.value && props.reproduciendo && vozSonando.value && pausa && audio.value.currentTime >= pausa.inicio && audio.value.currentTime <= pausa.fin) {
+    paseoUsado = true
+    iniciarPaseo(posicion.value < 0.5 ? Math.min(0.8, posicion.value + 0.28) : Math.max(0.2, posicion.value - 0.28))
+  }
 }
 async function reproducir(desdeGesto = false) {
   if ((!desdeGesto && !props.reproduciendo) || props.oculto || document.hidden) return
+  if (paseo) {
+    if (!framePaseo) {
+      ultimoPaso = 0
+      framePaseo = requestAnimationFrame(caminar)
+    }
+    return
+  }
+  if (destinoPendiente !== undefined && iniciarPaseo(destinoPendiente)) return
   if (solicitandoAudio.value || vozSonando.value) return
   error.value = ''
   if (!guia.value?.urlAudio || !audio.value) {
@@ -160,6 +248,8 @@ function activarVoz() {
   void reproducir(true)
 }
 function abrir() {
+  emit('reproduccion', false)
+  pausar()
   audioAbierto.value = false
   abierto.value = true
 }
@@ -209,6 +299,9 @@ function ajustarVolumen() {
 }
 function cargarNarracion() {
   pausar()
+  cancelarPaseo()
+  paseoUsado = false
+  destinoPendiente = posicionPresentador(props.idEstacion, props.etapa)
   segundos.value = 0
   error.value = ''
   const medio = audio.value
@@ -227,10 +320,15 @@ function cargarNarracion() {
   }
   ajustarVolumen()
   publicarEstado(guia.value?.urlAudio ? 'pausado' : 'sin-audio')
-  if (guia.value?.urlAudio) {
+  if (props.reproduciendo) void reproducir()
+}
+watch(reducir, (valor) => {
+  if (valor && paseo) {
+    posicion.value = paseo.destino
+    cancelarPaseo()
     if (props.reproduciendo) void reproducir()
   }
-}
+})
 watch(() => [props.idEstacion, props.urlGlb, props.etapa, props.revision, idioma.value], cargarNarracion, { flush: 'post' })
 watch(() => props.reproduciendo, (valor) => {
   if (valor) void reproducir()
@@ -244,7 +342,10 @@ onMounted(() => {
   aplicarPreferencia()
   preferencia.addEventListener('change', aplicarPreferencia, { signal: eventos.signal })
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pausar()
+    if (document.hidden) {
+      pausar()
+      emit('reproduccion', false)
+    }
   }, { signal: eventos.signal })
   window.addEventListener('pagehide', pausar, { signal: eventos.signal })
   document.addEventListener('keydown', (event) => {
@@ -258,6 +359,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   eventos.abort()
   pausar()
+  cancelarPaseo()
   audio.value?.removeAttribute('src')
   audio.value?.load()
 })
@@ -265,29 +367,33 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="min-w-0">
+    <Teleport
+      v-if="escenarioQuibar"
+      :to="escenarioQuibar"
+    >
+      <QuibarPresentador
+        v-show="!oculto"
+        :x="posicion"
+        :distancia="distancia"
+        :impulso="impulso"
+        :caminando="caminando"
+        :vuelta="vuelta"
+        :energia="energia"
+        :segundos="segundos"
+        :activo="vozSonando && !oculto"
+        :reducir="reducir"
+        :gesto="gesto"
+      />
+    </Teleport>
     <div
       v-show="!oculto"
       :class="$style.guia"
     >
-      <button
-        ref="boton"
-        type="button"
-        :class="[$style.personaje, vozSonando && !movimientoReducido && $style.hablando]"
-        :aria-label="t('Leer a Quibar')"
-        @click="abrir"
-      >
-        <span
-          :class="$style.sprite"
-          :data-fotograma="fotograma"
-          :style="{ backgroundPosition: `${fotograma % 2 * 100}% ${Math.floor(fotograma / 2) * 100}%` }"
-          aria-hidden="true"
-        />
-      </button>
-      <div class="min-w-0 flex-1">
+      <div :class="$style.fila">
         <div :class="$style.nombre">
-          <strong>{{ t("Quibar") }}</strong><span>{{ t(vozSonando ? 'Hablando…' : solicitandoAudio ? 'Preparando voz…' : error ? 'Audio pendiente' : 'Tu guía') }}</span>
+          <strong>{{ t("Quibar") }}</strong><span>{{ t(caminando && reproduciendo ? 'Caminando…' : vozSonando ? 'Hablando…' : solicitandoAudio ? 'Preparando voz…' : error ? 'Audio pendiente' : guia?.pendiente ? 'Texto disponible' : 'Tu guía') }}</span>
         </div>
-        <div class="mt-1 flex items-center gap-2">
+        <div class="flex items-center gap-1">
           <button
             v-if="estadoVoz === 'bloqueado' || estadoVoz === 'error'"
             type="button"
@@ -298,6 +404,7 @@ onBeforeUnmount(() => {
           </button>
           <button
             v-else
+            ref="boton"
             type="button"
             :class="$style.texto"
             @click="abrir"
@@ -383,6 +490,15 @@ onBeforeUnmount(() => {
       <p class="text-sm text-muted">
         {{ t("El botón de reproducción del visor controla a la vez el modelo y la voz.") }}
       </p>
+      <label class="mt-4 flex min-h-11 items-center gap-3 text-sm">
+        <input
+          v-model="animarGuia"
+          type="checkbox"
+          :disabled="movimientoReducido"
+          class="size-5 accent-[var(--ui-primary)]"
+        >
+        {{ t('Animar a Quibar') }}
+      </label>
       <div class="mt-5 flex flex-wrap gap-3">
         <UButton
           v-if="estadoVoz === 'bloqueado' || estadoVoz === 'error'"
@@ -429,16 +545,12 @@ onBeforeUnmount(() => {
 </template>
 
 <style module>
-.guia { display: flex; align-items: center; gap: .65rem; min-height: 84px; }
-.personaje { display: grid; place-items: center; flex: 0 0 64px; height: 84px; border-radius: .5rem; cursor: pointer; transform-origin: 50% 100%; }
-.sprite { display: block; width: 63px; height: 84px; background: url('/images/quibar-gestos-v1.png') 0 0 / 200% 200% no-repeat; }
-.nombre { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; line-height: 1.2; }
+.guia { display: flex; align-items: center; min-height: 52px; }
+.fila { min-width: 0; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.nombre { display: flex; flex-direction: column; gap: .25rem; line-height: 1.2; }
 .nombre > strong { font-size: .85rem; }
 .nombre > span { font-size: .65rem; color: var(--ui-text-muted); }
 .texto, .sonido { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; border-radius: .5rem; cursor: pointer; }
 .texto { padding-inline: .6rem; font-size: .75rem; font-weight: 600; border: 1px solid var(--ui-border); }
 .sonido { min-width: 44px; color: var(--ui-primary); }
-.hablando { animation: explicar 2.4s ease-in-out infinite; }
-@keyframes explicar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-@media (max-height: 450px) and (orientation: landscape) { .guia { min-height: 64px; gap: .4rem; } .personaje { flex-basis: 48px; height: 64px; } .sprite { width: 48px; height: 64px; } }
 </style>

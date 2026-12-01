@@ -13,4 +13,7 @@ node_modules
 server/generated
 tests
 docs
+tmp
+output
+contenido
 *.log

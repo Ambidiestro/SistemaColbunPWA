@@ -1,0 +1,282 @@
+{
+  "pasos": [
+    {
+      "fotograma": 9,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 9,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 9,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 9,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 9,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 9,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 9,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 10,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 10,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 10,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 10,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 11,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 11,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 12,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 12,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 12,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 13,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 13,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 13,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 14,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 14,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 14,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 15,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 15,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 15,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 15,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 15,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 15,
+      "pausa": true,
+      "camina": true
+    },
+    {
+      "fotograma": 0,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 0,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 0,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 0,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 0,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 0,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 2,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 2,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 2,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 2,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    },
+    {
+      "fotograma": 1,
+      "pausa": false,
+      "camina": false
+    }
+  ],
+  "errores": [],
+  "requests": [
+    "https://assets.ambidiestro.dev/ar/targets_estacion1_qr.mind",
+    "https://assets.ambidiestro.dev/ar/targets_estacion2_qr.mind",
+    "https://assets.ambidiestro.dev/ar/targets_estacion3_qr.mind",
+    "https://assets.ambidiestro.dev/ar/targets_estacion4_qr.mind",
+    "https://assets.ambidiestro.dev/ar/Ciclo_del_agua_E1.glb",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-es-02a2e06d8b.mp3",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-es-02a2e06d8b.mp3",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-en-e0faa63df0.mp3",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-en-e0faa63df0.mp3",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-en-e0faa63df0.mp3",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-es-02a2e06d8b.mp3",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-es-02a2e06d8b.mp3",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion2-es.mp3",
+    "https://assets.ambidiestro.dev/ar/Estacion_evolutiva_E2.glb?v=20261127",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion2-es.mp3",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion3-es-f7e619a71a.mp3",
+    "https://assets.ambidiestro.dev/ar/Pez_E3.glb?v=20261127",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion3-es-f7e619a71a.mp3",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion4-es-7359e1c34d.mp3",
+    "https://assets.ambidiestro.dev/ar/Peces_E4.glb",
+    "https://assets.ambidiestro.dev/ar/audio/quibar-estacion4-es-7359e1c34d.mp3"
+  ],
+  "brazos": [],
+  "relato": {
+    "estacionId": 1,
+    "idioma": "es",
+    "etapa": 4,
+    "titulo": "Granizo y escorrentía",
+    "transcripcion": "Esos pequeños granos blancos representan granizo, agua en estado sólido. Se forma dentro de nubes de tormenta, donde las corrientes ascendentes mantienen partículas de hielo en zonas muy frías. Allí pueden crecer hasta que caen. El granizo también es precipitación. Ahora fíjate en las pendientes. El agua que corre sobre el terreno se llama escorrentía superficial. La gravedad la conduce hacia zonas más bajas, alimentando arroyos y ríos.",
+    "urlAudio": "https://assets.ambidiestro.dev/ar/audio/quibar-estacion1-es-02a2e06d8b.mp3",
+    "inicio": 96.894694,
+    "fin": 124.140408,
+    "id": "e1-es-etapa4-v4",
+    "urlGlb": "https://assets.ambidiestro.dev/ar/Ciclo_del_agua_E1.glb"
+  },
+  "ok": true
+}

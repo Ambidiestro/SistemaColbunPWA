@@ -1,9 +1,10 @@
-import { validarUrlRecurso, CACHE_RECURSOS } from '../../shared/recursos.ts'
+import { validarUrlRecurso, CACHE_RECURSOS, urlRecursoVersionado } from '../../shared/recursos.ts'
 import { buscarRecursoGuardado } from '../offline/almacenamiento.ts'
 
 export const validarUrlAr = (value: string, extension: 'glb' | 'mind') => validarUrlRecurso(value, extension)
 
 export async function leerRecursoAr(url: string, signal: AbortSignal) {
+  url = urlRecursoVersionado(url)
   signal.throwIfAborted()
   const response = await buscarRecursoGuardado(url, CACHE_RECURSOS) ?? await fetch(url, {
     mode: 'cors', credentials: 'omit', redirect: 'error', signal

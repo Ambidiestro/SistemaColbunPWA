@@ -13,14 +13,66 @@ const detalles: Record<number, readonly (readonly [string, string, string, strin
     ['Un ciclo conectado', 'A connected cycle', 'Recorre el paisaje una vez más y relaciona los procesos que acabas de observar.', 'Explore the landscape again and connect the processes you have just seen.']
   ],
   2: [
-    ['Trilobite', 'Trilobite', 'Acércate al trilobite y observa los segmentos de su cuerpo.', 'Look closely at the trilobite and the segments of its body.'],
-    ['Primeros peces', 'Early fish', 'Gira la escena y compara las formas de los peces representados.', 'Rotate the scene and compare the shapes of the fish shown.'],
-    ['Hacia la tierra', 'Onto land', 'Observa las extremidades del animal y su relación con el paso al ambiente terrestre.', 'Observe the animal’s limbs and their role in the transition onto land.'],
-    ['Vela dorsal', 'Dorsal sail', 'Mira el Dimetrodon de perfil para distinguir su gran vela dorsal.', 'View Dimetrodon from the side to identify its large dorsal sail.'],
-    ['Alas', 'Wings', 'Busca al pterosaurio y observa la forma de sus alas.', 'Find the pterosaur and observe the shape of its wings.'],
-    ['Dinosaurios', 'Dinosaurs', 'Gira el modelo para comparar las siluetas y posturas de los dinosaurios.', 'Rotate the model to compare the dinosaurs’ silhouettes and postures.'],
-    ['Cambio de era', 'A changing era', 'Observa la escena y escucha qué cambió al final del Cretácico.', 'Observe the scene and listen to what changed at the end of the Cretaceous.'],
-    ['Mamíferos', 'Mammals', 'Compara esta escena con el comienzo del recorrido evolutivo.', 'Compare this scene with the beginning of the evolutionary journey.']
+    [
+      'Trilobite',
+      'Trilobite',
+      'Observa los segmentos y compara la cabeza con el resto del cuerpo.',
+      'Observe the segments and compare the head with the rest of the body.'
+    ],
+    [
+      'Vertebrado marino',
+      'Marine vertebrate',
+      'Gira la figura y observa su silueta alargada y cómo se mueve.',
+      'Rotate the figure and observe its elongated outline and movement.'
+    ],
+    [
+      'Pez',
+      'Fish',
+      'Compara la cabeza, la cola y las aletas con la figura anterior.',
+      'Compare the head, tail and fins with the previous figure.'
+    ],
+    [
+      'Tetrápodo temprano',
+      'Early tetrapod',
+      'Busca las cuatro extremidades y observa cómo sostiene el cuerpo.',
+      'Find its four limbs and observe how they support the body.'
+    ],
+    [
+      'Dimetrodon',
+      'Dimetrodon',
+      'Mira de perfil la vela dorsal. No era un dinosaurio.',
+      'Look at the dorsal sail from the side. It was not a dinosaur.'
+    ],
+    [
+      'Cuadrúpedo terrestre',
+      'Land quadruped',
+      'Observa los apoyos y la postura sin atribuir una especie al modelo.',
+      'Observe the stance and posture without assigning a species to the model.'
+    ],
+    [
+      'Pterosaurio',
+      'Pterosaur',
+      'Gira la figura y compara sus alas con las extremidades anteriores.',
+      'Rotate the figure and compare its wings with the previous limbs.'
+    ],
+    [
+      'Tricerátops',
+      'Triceratops',
+      'Busca sus tres cuernos y la gola detrás de la cabeza.',
+      'Find its three horns and the frill behind the head.'
+    ],
+    [
+      'Estegosaurio',
+      'Stegosaur',
+      'Compara las placas del lomo con las espinas de la cola. Esta figura vivió antes que Tricerátops.',
+      'Compare the back plates with the tail spikes. This animal lived before Triceratops.'
+    ],
+    [
+      'Humano moderno',
+      'Modern human',
+      'La evolución se ramifica: las figuras anteriores no forman una cadena directa hacia nosotros.',
+      'Evolution branches out: the previous figures do not form a direct chain leading to us.'
+    ]
   ],
   3: [
     ['Anatomía del pez', 'Fish anatomy', 'Gira el pez: el corte lateral permite observar sus estructuras internas.', 'Rotate the fish: the side cutaway reveals its internal structures.'],

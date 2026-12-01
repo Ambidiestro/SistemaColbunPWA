@@ -37,8 +37,8 @@ const normalizar = (nombre: string) => nombre.normalize('NFD').replace(/\p{Diacr
 const raices = ['', 'CUENCA_RAIZ', 'ESTACION2_RAIZ', 'PEZ_RAIZ', 'FAUNA_CHILENA_RAIZ']
 const anclas: Record<number, string[]> = {
   1: ['Paisaje_Fijo', 'Cinta_Evaporacion_Ascenso', 'Nube_Condensacion', 'Nube_Condensacion', 'Nube_Granizo', 'Subsuelo_Poroso', 'Subsuelo_Poroso', 'Paisaje_Fijo'],
-  2: ['01_Cambrico_Geometria', 'Pez mandibulado', '03_Devonico_Carbonifero_Geometria', 'Vela_Dorsal', 'Podio_Elevable', '06_Jurasico_Geometria', '07_Cretacico_Geometria', '08_Cenozoico_Geometria'],
-  3: ['Pez · 01 · Cuerpo y abertura', 'Pez · 06 · Cabeza y ojos', 'Pez · 06 · Cabeza y ojos', 'Pez · 04 · Branquias', 'Pez · Dorsal anterior espinosa', 'Pez · Estomago · saco curvado y piloro', 'Pez · 03 · Esqueleto', 'Pez · 01 · Cuerpo y abertura']
+  2: ['Trilobite', 'Vertebrado marino primitivo', 'Pez', 'Tetrápodo temprano', 'Dimetrodon', 'Cuadrúpedo terrestre', 'Pterosaurio', 'Tricerátops', 'Estegosaurio', 'Humano moderno'],
+  3: ['Pez · 01 · Cuerpo y abertura', 'Pez · 06 · Cabeza y ojos', 'Pez · 06 · Cabeza y ojos', 'Pez · 04 · Branquias', 'Pez · 02 · Aletas y radios', 'Pez · 05 · Órganos internos', 'Pez · 03 · Esqueleto', 'Pez · 01 · Cuerpo y abertura']
 }
 
 function esCartel(estacion: number, nombre: string) {
@@ -54,7 +54,7 @@ export function prepararInformacion(three: MotorInformacion, modelo: unknown, es
   const raiz = modelo as Nodo
   const nodos: Nodo[] = []
   raiz.traverse(nodo => nodos.push(nodo))
-  const reconocida = nodos.some(nodo => normalizar(nodo.name) === normalizar(raices[estacion] ?? ''))
+  const reconocida = (estacion === 2 && nodos.some(n => normalizar(n.name) === 'trilobite')) || nodos.some(nodo => normalizar(nodo.name) === normalizar(raices[estacion] ?? ''))
   const ocultos = reconocida ? nodos.filter(nodo => esCartel(estacion, normalizar(nodo.name))) : []
   const visibilidad = ocultos.map(nodo => nodo.visible)
   ocultos.forEach((nodo) => {

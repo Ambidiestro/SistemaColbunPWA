@@ -12,7 +12,10 @@ const CLAVE = '/__catalogo/actual'
 export function actualizarTargetsQr(datos: readonly Estacion[]): Estacion[] {
   return datos.map(e => e.urlMind === `https://assets.ambidiestro.dev/ar/targets_estacion${e.id}.mind`
     ? { ...e, urlMind: estaciones.find(inicial => inicial.id === e.id)!.urlMind, versionContenido: Math.max(2, e.versionContenido) }
-    : { ...e })
+    : { ...e }).map((e) => {
+    const inicial = estaciones.find(i => i.id === e.id)
+    return inicial && inicial.urlGlb === e.urlGlb ? { ...e, versionContenido: Math.max(e.versionContenido, inicial.versionContenido) } : e
+  })
 }
 
 export async function leerCatalogoLocal(): Promise<Estacion[]> {

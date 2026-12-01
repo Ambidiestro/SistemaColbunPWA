@@ -1,5 +1,5 @@
 export type LimitesPantalla = { izquierda: number, derecha: number, arriba: number, abajo: number }
-export type PuntoInformacion = { x: number, y: number, ancho: number, alto: number, limites: LimitesPantalla }
+export type PuntoInformacion = { x: number, y: number, ancho: number, alto: number, limites: LimitesPantalla, reservaInferior?: number }
 
 // Un único rótulo fuera de la silueta. Si no cabe, la ficha sigue en la cabecera.
 export function colocarEtiqueta(p: PuntoInformacion) {
@@ -11,7 +11,7 @@ export function colocarEtiqueta(p: PuntoInformacion) {
     { x, y: p.limites.abajo + separacion },
     { x: p.limites.izquierda - ancho - separacion, y },
     { x: p.limites.derecha + separacion, y }
-  ].filter(c => c.x >= margen && c.x + ancho <= p.ancho - margen && c.y >= 112 && c.y + alto <= p.alto - margen)
+  ].filter(c => c.x >= margen && c.x + ancho <= p.ancho - margen && c.y >= 112 && c.y + alto <= p.alto - margen - (p.reservaInferior ?? 0))
   candidatos.sort((a, b) => Math.hypot(a.x + ancho / 2 - p.x, a.y + alto / 2 - p.y) - Math.hypot(b.x + ancho / 2 - p.x, b.y + alto / 2 - p.y))
   const c = candidatos[0]
   return c ? { ...c, ancho, alto, lineaX: Math.max(c.x, Math.min(c.x + ancho, p.x)), lineaY: Math.max(c.y, Math.min(c.y + alto, p.y)) } : null

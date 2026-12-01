@@ -1,0 +1,635 @@
+{
+  "fecha": "2026-11-30",
+  "descripcion": "Fuentes locales de entrega; excluye docs, temporales, dependencias y .env. No equivale a un commit publicado.",
+  "sha256": "a577dd4f85d2c28b4991ad2f0a233542c4d46899858d52c3f3f6917777505884",
+  "archivos": [
+    {
+      "ruta": ".dockerignore",
+      "sha256": "c95c8bc1197cd66344a9a90b2d3ce04aa8cf31e317b551c695c2f0e966eeb065"
+    },
+    {
+      "ruta": ".editorconfig",
+      "sha256": "8944c61f67d481cc963b92d0524b97225732dd8a8efcdd3d00190c5c63e1ed31"
+    },
+    {
+      "ruta": ".env.example",
+      "sha256": "804930e3e58b9a3afa096d9e0fddda632b7b2d8c7d8dfe8dacccd46cff084af7"
+    },
+    {
+      "ruta": ".gitattributes",
+      "sha256": "44a58f49d84fe0d376c6f3caf7bcad115e3b697aa39daaf3b97c16c4e6b4c296"
+    },
+    {
+      "ruta": ".github/workflows/ci.yml",
+      "sha256": "8cd0b2ef37c99114a04fc0946eb934b33c588d9653da72846f54548e3adb1361"
+    },
+    {
+      "ruta": ".gitignore",
+      "sha256": "d4d9acb6e2ba5fcf469db2e131765480f7cc3518c9d8fa18a9ee95a8b9ff4b13"
+    },
+    {
+      "ruta": ".npmrc",
+      "sha256": "8e94a2c29eeaf3e19ed162c2300f99813405ba9c3b4b5155302e8a75b61e5ab3"
+    },
+    {
+      "ruta": "Dockerfile",
+      "sha256": "c38171372e9ceb792fe92657672f24d544a1c9e5a0c6940f717f3a0d7e49a5b6"
+    },
+    {
+      "ruta": "LICENSE",
+      "sha256": "e40f408c466e72a3b02eabe846ef35cfab210c14daff782a072dd4903d911f93"
+    },
+    {
+      "ruta": "README.md",
+      "sha256": "41f602fbbafef8c88b3658a8c5c16efd2c619f15ecd133b5489e0d74bfc1bd77"
+    },
+    {
+      "ruta": "app/app.config.ts",
+      "sha256": "8059dc5cdf02b18f15c762c6be85adf85545b8fde7f7a9d81a302acce135b1fb"
+    },
+    {
+      "ruta": "app/app.vue",
+      "sha256": "14d4eb254201b4ac5d5a25b99394788a0f2ec34a344f2fcd3a3302e5cd0af9f1"
+    },
+    {
+      "ruta": "app/assets/css/main.css",
+      "sha256": "edef33adb5b4e86b2b268aa86af3eec336c0febee072e6f7e055053e832ec482"
+    },
+    {
+      "ruta": "app/components/AppLogo.vue",
+      "sha256": "767126aa7200f1be5baeed8d67419d449e3763ad7f19a1e0d4b36b1dbfab0229"
+    },
+    {
+      "ruta": "app/components/ArViewer.client.vue",
+      "sha256": "486772ed6b7d1a78ee752dbf91a9acce6f0a67af98b285cfefdb5cdbc8ecbf97"
+    },
+    {
+      "ruta": "app/components/CambioIdioma.vue",
+      "sha256": "221bc2d55bc45e559860a35aea811f7b9061481004e152e2a5976f5f3be37054"
+    },
+    {
+      "ruta": "app/components/CambioTema.vue",
+      "sha256": "6419bf0d7a2d67ce764cc7e72d91773f8b33d7516d109774ab4484cbd7d1c029"
+    },
+    {
+      "ruta": "app/components/ControlesAr.vue",
+      "sha256": "94915e26e55733bcc4d78fa3ceeb1b64aab6288a5e8652256d106e1a339d50c4"
+    },
+    {
+      "ruta": "app/components/Desafio.vue",
+      "sha256": "36099879a5565342a98dd61beda6e9abcb0e31062d9f5ecacd0fec27c5624bea"
+    },
+    {
+      "ruta": "app/components/ElegirRecorrido.vue",
+      "sha256": "351272e59fb0974ab16b8a5ab523242e8a7bf9fd4dce0ca15076632f67013089"
+    },
+    {
+      "ruta": "app/components/EtiquetaModelo.vue",
+      "sha256": "d0d2b886ddabb2b931c9dec8642072cadb317c5784029ed260bd8149d6961881"
+    },
+    {
+      "ruta": "app/components/GuiaQuibar.vue",
+      "sha256": "a1023118f64dc6dc4bf8302a4d45df6300ff4d2772a21ac011246e3f2f1e4a03"
+    },
+    {
+      "ruta": "app/components/InstalarApp.client.vue",
+      "sha256": "523cc809d589f8f8a1bcef65dc71520fa10455d0317d5358dbf4c2b50e2cf9d6"
+    },
+    {
+      "ruta": "app/components/PaisajeAngostura.vue",
+      "sha256": "d57702fec2b0b507dc87f13d66799d35c969c30db17caea6cba453a374c8846d"
+    },
+    {
+      "ruta": "app/components/PanelDialogo.vue",
+      "sha256": "1cd6975546713f1e3c22a2b99209790e97d3c82042108e496c1cd3b4afd72f23"
+    },
+    {
+      "ruta": "app/components/PwaActions.client.vue",
+      "sha256": "e44440bd78972b22b5e4c5a720139b6a6bd89f95285b83c9cae61efae8b4f501"
+    },
+    {
+      "ruta": "app/components/QuibarPresentador.vue",
+      "sha256": "a36f27ed230206ffc5c25ce057324ee73e331f9f8cb5536b8d06de7593e8eddf"
+    },
+    {
+      "ruta": "app/components/SalidaEstacion.vue",
+      "sha256": "2812c269812af83789f468f55e7c21d66a6b736dbd80d9cae5fdfb348c71edfb"
+    },
+    {
+      "ruta": "app/components/TemplateMenu.vue",
+      "sha256": "17ff14dcc138f0e8d7ca76d649c890a7ae9c211fafe20023df3c7fab2b95ff16"
+    },
+    {
+      "ruta": "app/composables/useCatalogo.ts",
+      "sha256": "31c65980d9333f7457ac3c09b7325e7e979e46c8fca4abbf616f5a9ef22b8f51"
+    },
+    {
+      "ruta": "app/composables/useIdioma.ts",
+      "sha256": "a5df67b468cbdd910aed655c18b720aa22afb00914b38fd3aeb4c81017a1c2d4"
+    },
+    {
+      "ruta": "app/composables/usePasaporte.ts",
+      "sha256": "4dff4e45c8c04c77eace7f497699a947b3a330432c452f5fbf4d24ce20ce34bc"
+    },
+    {
+      "ruta": "app/composables/useRecorridoOffline.ts",
+      "sha256": "dcf93d3ed2427fb2e6689e522c30a4a6caf2d7c57cca7479ef63c876107e0f2e"
+    },
+    {
+      "ruta": "app/data/estaciones.ts",
+      "sha256": "0e141741672b5bae651937529d803cfa27e1eddac22ada6d05c4ad51ef48765e"
+    },
+    {
+      "ruta": "app/middleware/admin.ts",
+      "sha256": "8d310269aad0dbf4396b398a8e7ab7295cfae80968c2d01696983945048b4ae1"
+    },
+    {
+      "ruta": "app/middleware/progreso.global.ts",
+      "sha256": "5d2c4d28c770ab773b52f97b457de4e4515d80b1e611f9b0cd3feaf8ecd14884"
+    },
+    {
+      "ruta": "app/pages/admin/dashboard.vue",
+      "sha256": "fc5494f4e3979eaad91a1cbda21e66443cb532cbff1c812071f65cf7fe2f557f"
+    },
+    {
+      "ruta": "app/pages/admin/estaciones/[id].vue",
+      "sha256": "ea5e6b069d7f8f13d40c7a7ca817770e23155d85b5739f79aa0a8bd07db94895"
+    },
+    {
+      "ruta": "app/pages/admin/index.vue",
+      "sha256": "430cc031f251367fa8697a50d89c25685e506ff62a7d93a181c675d2512cb906"
+    },
+    {
+      "ruta": "app/pages/admin/login.vue",
+      "sha256": "68569a75ee74e7b0086d100ea29fb5799c9f2aa119698eb2e71837e1e5abe475"
+    },
+    {
+      "ruta": "app/pages/datos.vue",
+      "sha256": "2887b7c2c55921027e21a40a4d33df071ac157079e00e67afb38e70701516d90"
+    },
+    {
+      "ruta": "app/pages/descargas.vue",
+      "sha256": "027cbe42e162dcfd71b82ec30f3e8aef08e9a079d3112f0b2a2fc7bf693585cc"
+    },
+    {
+      "ruta": "app/pages/estacion/[id].vue",
+      "sha256": "302b7f3c4387800d5b05cc72e026eca65a60601eaaa71a21d8d3a8fb836d0a8e"
+    },
+    {
+      "ruta": "app/pages/explorar.vue",
+      "sha256": "bd47c7cb8d1edfc98b783f4a9652b9c7b39c38a03f9ca16b14942f75c845a985"
+    },
+    {
+      "ruta": "app/pages/index.vue",
+      "sha256": "fd4cfbb24967aa551331177fef0c2beb07c799eba215c9bc49393a238551097a"
+    },
+    {
+      "ruta": "app/pages/pasaporte.vue",
+      "sha256": "347eea13f26aab2df699f1ab1bff68a96c619fe69d71a1c29f54d907d6994cd6"
+    },
+    {
+      "ruta": "app/pages/privacidad.vue",
+      "sha256": "0ce8ee6ecbea914a57534a5adf8bd0c378d86ac4c03e6da886051bb561c81047"
+    },
+    {
+      "ruta": "app/plugins/idioma.client.ts",
+      "sha256": "e812301f15da048b62fb5cf198ac116e09279c0a170d4bc74cb69d5b96e4733f"
+    },
+    {
+      "ruta": "app/plugins/telemetria.client.ts",
+      "sha256": "9dc12fa1c4021d34017d8f6453fa60fe8afc913d929b363805d499581a4d21be"
+    },
+    {
+      "ruta": "app/types/ar.d.ts",
+      "sha256": "74f0f51e2076c5f9e2b240aaac4114878df3dc9c2c51393d3ce49c2451671c5b"
+    },
+    {
+      "ruta": "contenido/quibar/audios/.gitignore",
+      "sha256": "1b902d020048baf3a7b104a85684b5d1580bca2ba74011ec9a1374a2600cc06d"
+    },
+    {
+      "ruta": "contenido/quibar/audios/LEEME.md",
+      "sha256": "e874a38101e3e4e1642d657f537d7b87a71268cb1c30699fc6d78cd86374b2f6"
+    },
+    {
+      "ruta": "eslint.config.mjs",
+      "sha256": "43470faf8a98a68b2e4d4dbde8dfeb1695ae7a605f95ca69edf6e9eb4a36e8d8"
+    },
+    {
+      "ruta": "lib/ar/audio.ts",
+      "sha256": "13a9cde9bdc174cb718e019cbfa32f783012e062046a1a8775fd8ab9c2f0e2b9"
+    },
+    {
+      "ruta": "lib/ar/etiquetas.ts",
+      "sha256": "52954ff35b9531d377f3be5ef77e341d38fa7337ee2f4cf109fc21fa68fa0e6d"
+    },
+    {
+      "ruta": "lib/ar/gestos.ts",
+      "sha256": "c5bef510273eb130ad1e4cc3dfdd11a75818b929b77a5b3b05f4c26261684e2c"
+    },
+    {
+      "ruta": "lib/ar/informacion.ts",
+      "sha256": "8744b8e335a7bc839f0da4df4ec34f1b8b5be284b7526988a98a21e101ba5cb5"
+    },
+    {
+      "ruta": "lib/ar/lectura.ts",
+      "sha256": "177e2f65a8025a340836c06372f00bdaaf27e2b8acc3528e6ae78f517ef8a993"
+    },
+    {
+      "ruta": "lib/ar/modelo.ts",
+      "sha256": "7334fde066a52c95c1dd349e66221c6c7e83a34fa97309b15ace241f1add9fc2"
+    },
+    {
+      "ruta": "lib/ar/motor.ts",
+      "sha256": "94674258ffd78e4120097b1607d1eecb1855d4e8bb23f82e7d2b89a3fda0db98"
+    },
+    {
+      "ruta": "lib/ar/presentador.ts",
+      "sha256": "0093aef2079e2a7b000758d3e0bb0131e8296e8a2ca34d7795ffcc379f478a80"
+    },
+    {
+      "ruta": "lib/ar/recursos.ts",
+      "sha256": "891c40abde7faf86af9bb7a1e1b316e9cd50fdbf4cf271a15dfed45db9888de9"
+    },
+    {
+      "ruta": "lib/ar/reproduccion.ts",
+      "sha256": "19c27c9c60c33ee6facc43d6079fd09cb97a1f7c9bf7c0e85c8e23634843e5e3"
+    },
+    {
+      "ruta": "lib/ar/seguimiento.ts",
+      "sha256": "c86264f348330fe190219d50938e8985c6798b25f4ec452f66fd4e5dc15d4e19"
+    },
+    {
+      "ruta": "lib/ar/targets.ts",
+      "sha256": "56f0e492d9e2e864a4e89f08d83af3c3a9da5eb7d0bd602db666b3ee590c874b"
+    },
+    {
+      "ruta": "lib/offline/almacenamiento.ts",
+      "sha256": "4697e2222c376eef5c96a03da0a75101153f7a065bf3b9d07fcc5412cc5f0ae6"
+    },
+    {
+      "ruta": "lib/offline/aplicacion.ts",
+      "sha256": "c5b57751b7882e5c8bc2876b68c832788acc4d49cf116ddcc8b7023ddb711695"
+    },
+    {
+      "ruta": "lib/offline/catalogo.ts",
+      "sha256": "eee7c062fc843fc44bc944c666c507102e308b7cb0060be05782c285b62c3905"
+    },
+    {
+      "ruta": "lib/offline/db.ts",
+      "sha256": "6a12736f1e920058d846c43cd6a99e9dc25082f00efa8c21d67b27ab77563c9f"
+    },
+    {
+      "ruta": "lib/offline/descargas.ts",
+      "sha256": "4eea5992f8756f72a4a4e2de0a0fc1f985058bdebae5647a3821729833ee2339"
+    },
+    {
+      "ruta": "lib/offline/paquetes.ts",
+      "sha256": "91c843438fcaa80049f47e1cd7b0db02e14aeeeaacb7560a678982a89ceef47b"
+    },
+    {
+      "ruta": "lib/offline/pasaporte.ts",
+      "sha256": "e0fce23b6d77d374adc8c016a68f4bb082ba29d7a11b3a64039da776183d6207"
+    },
+    {
+      "ruta": "lib/offline/sync.ts",
+      "sha256": "9550b91ae23cdb88da111a0b4cc020da1a97f60a493444d0a2350ad965fc71d0"
+    },
+    {
+      "ruta": "nuxt.config.ts",
+      "sha256": "052f912abd38e100ca4d06f1fedfa65fc0c24f00f04113d65d8359eba10fe665"
+    },
+    {
+      "ruta": "package.json",
+      "sha256": "28ccb9eeef5c8c6ffd189f63af4fa7b26be87713cf59e3fca362098faa2a75b3"
+    },
+    {
+      "ruta": "pnpm-lock.yaml",
+      "sha256": "e1f8b4c57a88e1a19aef8bb6db9a2447be1794e19015fe34f057846f045873e0"
+    },
+    {
+      "ruta": "pnpm-workspace.yaml",
+      "sha256": "c5257a2e6bbce189a8ed5298cfb3f7473abc787217ca98ff698b8f74fddf798d"
+    },
+    {
+      "ruta": "prisma.config.ts",
+      "sha256": "6a358c38aed34e4dc64d4e3b8ff68dd45f6b849a4e6e62cb0217d32d52a610ea"
+    },
+    {
+      "ruta": "prisma/migrations/20261017000000_initial/migration.sql",
+      "sha256": "698d19bae4a6fe4cfca5300594601d7570318b9ed7b736fc2ec1ba4c0ec4a311"
+    },
+    {
+      "ruta": "prisma/migrations/migration_lock.toml",
+      "sha256": "0f4cbfa4bac3b634d4c728dcf2637c5f1d64882515bcd923af1a8a6ebcf057dd"
+    },
+    {
+      "ruta": "prisma/schema.prisma",
+      "sha256": "bc210e69b04b0197d90f8f3c7765986d6840614a393edd570bece3f4223b2b8d"
+    },
+    {
+      "ruta": "public/brand/colbun.png",
+      "sha256": "9b40fa666b4aa5f888beea92b0dd82ea5a71f1b3547d14799380d7aa4b30050d"
+    },
+    {
+      "ruta": "public/favicon.ico",
+      "sha256": "1057b17aec08a7191d134000203947f195a8aa7c84c39f1164cee8d01279762a"
+    },
+    {
+      "ruta": "public/icons/apple-touch-icon.png",
+      "sha256": "4578ac2032ed4d6c1adde7a46bd1cacb00c8edc356f2ce39bd89d61c7b05209b"
+    },
+    {
+      "ruta": "public/icons/pwa-192.png",
+      "sha256": "cca434e1c3dcf7394b7009bb875c3a45f4cf88f058f173ea56dd5efed53e61f6"
+    },
+    {
+      "ruta": "public/icons/pwa-512.png",
+      "sha256": "c1e85d978bf28201823edee500440a652f2d272ed307949575bd4646806e440c"
+    },
+    {
+      "ruta": "public/icons/pwa-maskable-512.png",
+      "sha256": "c1e85d978bf28201823edee500440a652f2d272ed307949575bd4646806e440c"
+    },
+    {
+      "ruta": "public/images/quibar-completo-v4.png",
+      "sha256": "2b9e46350ea240a197804637f2d35b795a4c7e526fe28cbc48b0728277f3e9ba"
+    },
+    {
+      "ruta": "public/images/quibar-gestos-v1.png",
+      "sha256": "7d87ca36062d65bcd68d92c48ce6706ec46dca08e545a02cbe76853a824ffa01"
+    },
+    {
+      "ruta": "public/images/quibar-presentador-v2.png",
+      "sha256": "d8771d30b98b5ada0c66662b9c787d37eaddb349b0624e2c655d53d0d93ec3ce"
+    },
+    {
+      "ruta": "public/images/quibar-presentador-v3.png",
+      "sha256": "5baa8eb72dcf4a2e5b7a6fcdc5f138d4cff3c66ee82652f737f92b4e060e6235"
+    },
+    {
+      "ruta": "public/images/quibar-v1.png",
+      "sha256": "585958831236b239a4205e84f7912a044ca9ead94c2a30602bd4f781cef2d9f1"
+    },
+    {
+      "ruta": "public/manifest.webmanifest",
+      "sha256": "ecf5806b34bfccdfdddd41687df25894147be63b0592c0b113db6d5fdf588c9b"
+    },
+    {
+      "ruta": "renovate.json",
+      "sha256": "40ef7e6359e745fce7c87ccff8c87891012428e916ba89fb70d12e4643c983e5"
+    },
+    {
+      "ruta": "scripts/admin-hash.mjs",
+      "sha256": "3d625d5a57074ebb78ca813c999d3a6f46dc0c2fdaa8590f18802afaab7e7548"
+    },
+    {
+      "ruta": "scripts/analizar-voz-quibar.cjs",
+      "sha256": "c552040c045add70a53b5725945fba79aee43885a1315f543464d972c479bf2f"
+    },
+    {
+      "ruta": "scripts/exportar-guiones-e2.mjs",
+      "sha256": "08f242522cbb3f196d54dd17d187ffbd3fbebf898589a77819e59e95b5925037"
+    },
+    {
+      "ruta": "scripts/unir-audios-e2.py",
+      "sha256": "9ad7017d3513273b8677d7b03fffc8ac89dff9ca8b7cea5153cc0859a762654e"
+    },
+    {
+      "ruta": "server/api/admin/estaciones/[id].patch.ts",
+      "sha256": "93f9734c7285907f83eaffc38f62bd8f823a1fd4d7046cfd6dfe85d44bf39db5"
+    },
+    {
+      "ruta": "server/api/admin/estaciones/index.get.ts",
+      "sha256": "518ff9630a1f8f168dc3364cd1a29435438e23fd553a5b9e308c179c2484c0bc"
+    },
+    {
+      "ruta": "server/api/admin/metricas.get.ts",
+      "sha256": "ba6598adc553caeb0ddee2224e75497f6c6e90770d5722279e215a7015e899bc"
+    },
+    {
+      "ruta": "server/api/admin/session.get.ts",
+      "sha256": "82d331a8b5f86b9d19f92398e0ec0979c573d060fa33ded41c7778a9a4a0fc77"
+    },
+    {
+      "ruta": "server/api/auth/login.post.ts",
+      "sha256": "3d6ab82b1b00db2c62aa8041d238f01caed9f0a9e87133c3280e8fc8f28b76a4"
+    },
+    {
+      "ruta": "server/api/auth/logout.post.ts",
+      "sha256": "c590a5df3798f3210fe6c1e6bfa5c23535d9cfe4fe1a4830d372d6a233af5a0d"
+    },
+    {
+      "ruta": "server/api/estaciones.get.ts",
+      "sha256": "5fd00528b400058d79367ea45d534a1e06232056a465f579948810bd2714c39f"
+    },
+    {
+      "ruta": "server/api/telemetry/demografia.post.ts",
+      "sha256": "bad8b175d727a2cc3b919fca19ca11b3de3342c9dceaf717dc7b483b4c894544"
+    },
+    {
+      "ruta": "server/api/telemetry/sync.post.ts",
+      "sha256": "15c28e3568021fad42d46d3cac3edb4cb8f92cf9a82788b825ca2e0064eec307"
+    },
+    {
+      "ruta": "server/middleware/admin.ts",
+      "sha256": "b39f90d2adf9d553eb1b7297a5eb045fc724f06e385cbbf7d7c7f724762073c2"
+    },
+    {
+      "ruta": "server/plugins/seed.ts",
+      "sha256": "131809e6b8347be03751f20119f1173fd90c1a9b48fef363c8fbe33a25db0ff5"
+    },
+    {
+      "ruta": "server/security/estado-admin.ts",
+      "sha256": "c9dfe96d0075c9c0eeed3d55f234f7fc3d43c3fbb96590e09d54ba6155554c44"
+    },
+    {
+      "ruta": "server/security/password.ts",
+      "sha256": "36ffa5619ef15d2db28ef127713bc0aeb604338cfa66fbaf923819b5e928382c"
+    },
+    {
+      "ruta": "server/services/estaciones.ts",
+      "sha256": "259884674e4878854b582e2465e15c19f267f67ff79e3747bc6cdf1261aba306"
+    },
+    {
+      "ruta": "server/services/metricas.ts",
+      "sha256": "d1e023f7147cb7bd56da3053a7039f06395469912296c8133067a8e30abde708"
+    },
+    {
+      "ruta": "server/services/seed-estaciones.ts",
+      "sha256": "6ec524d1bf34170982e4461e38cb7a61901d54915971cafc7d1b1fb371c1ba5a"
+    },
+    {
+      "ruta": "server/utils/peticiones.ts",
+      "sha256": "b8252613f4702bbe4361e29620bfe84cc8ff350fb6f3d36d9bd62671e9ae17a5"
+    },
+    {
+      "ruta": "server/utils/prisma.ts",
+      "sha256": "cb0d045ab68c6f5b032317d5e5e98e22b9d3a7ad4390c4bcdb1bd598e7c3f710"
+    },
+    {
+      "ruta": "server/utils/sesion-admin.ts",
+      "sha256": "3a8566b9686ca67e969a13e1fb998af17492618291d66e7eebf49abc2afa2610"
+    },
+    {
+      "ruta": "service-worker/sw.js",
+      "sha256": "c5ad823a28e483acfc568932d19ac26c9ef330d4e08b708f14bce5c595ce8e39"
+    },
+    {
+      "ruta": "shared/catalogo.ts",
+      "sha256": "08bb04ee27777a8e19b35902dbd7ac32f54ce87b5dbcab8d3d3b966e52e0e4e3"
+    },
+    {
+      "ruta": "shared/demografia.ts",
+      "sha256": "0379e082f23040a9e2c540767353b0a61c48690cefa5df6dcde082ce1448387c"
+    },
+    {
+      "ruta": "shared/desafios.ts",
+      "sha256": "985a42b61bfe34545be1b925a32da5637fbbfdfa014dae01e4c743ff453812e2"
+    },
+    {
+      "ruta": "shared/estaciones.ts",
+      "sha256": "9b2ca900fda6aeef611750a8dcbaed1745b7851f25e2215a6f2b958a17e3f719"
+    },
+    {
+      "ruta": "shared/exploracion.ts",
+      "sha256": "c8dc15b8e100e4158b1a3c6b1a58d5d6e27168ec27a11aaaa7a87abed5a1556a"
+    },
+    {
+      "ruta": "shared/identidad.ts",
+      "sha256": "fa63d2c9833ecba5b98a1312dc869fa6f6fc05a3d7d359dcd7a3f064ac857e07"
+    },
+    {
+      "ruta": "shared/idiomas.ts",
+      "sha256": "6f383641fe4ab75ed548d20c367062a865f996cdcc44397e3f1980986a2fb2e0"
+    },
+    {
+      "ruta": "shared/idiomas/en.json",
+      "sha256": "a5cfd9f6baa29d7a3e266d6954adaf2cee3e260064635df98b220ad44e1556d6"
+    },
+    {
+      "ruta": "shared/informacion.ts",
+      "sha256": "d39593f1fa7527d42b98c7a9faa537cdcf70da76937a1d8e8fd19ddb8ee85e8c"
+    },
+    {
+      "ruta": "shared/metricas.ts",
+      "sha256": "20864443cb89bd08bc10a2c6ea9f6aad9492176d9b20ba739ec368f47c8417c0"
+    },
+    {
+      "ruta": "shared/narraciones-contenido.json",
+      "sha256": "8a3119b3ef4b5a47e9c41b139fe867e4223b42608401bcef35a3352a98a55b31"
+    },
+    {
+      "ruta": "shared/narraciones.ts",
+      "sha256": "e9c819b11504bdad62d953273b9e52842a0a3cfe86060e31d769c1c79ecd5efe"
+    },
+    {
+      "ruta": "shared/privacidad.ts",
+      "sha256": "dc42a5072657138d14996b645870d1880978239dd0f6b0dd69c74239820e55a7"
+    },
+    {
+      "ruta": "shared/progreso.ts",
+      "sha256": "d66f3bac575bfc5229fc7dfb2bd0d04c63884f56164baccff3ebed0bf4726fdc"
+    },
+    {
+      "ruta": "shared/quibar-voz.json",
+      "sha256": "8e4d571a160212f4df374c38298f125ee4f9e0342e659bb5e34bef0f2ae9d18e"
+    },
+    {
+      "ruta": "shared/recursos.ts",
+      "sha256": "8331760351bd3dac4a2b5c1144cdcc8f81e4eaffe7472a3a9d05004cfa54384a"
+    },
+    {
+      "ruta": "shared/telemetria.ts",
+      "sha256": "35fe0eebb44c9b321b594659e88b9ec2ae1f2f6123fa751e4ba2b93cab5b318d"
+    },
+    {
+      "ruta": "tests/ar/audio.test.ts",
+      "sha256": "0aa44433eb3cc7580a1c4e67c132ef5f4ed44e33ef8f49fb02c5397829b8c4a2"
+    },
+    {
+      "ruta": "tests/ar/gestos.test.ts",
+      "sha256": "17126b826bb03cc89772e14c5cd3189247556455857ae7deff7e62401bdd2f23"
+    },
+    {
+      "ruta": "tests/ar/informacion.test.ts",
+      "sha256": "7fbcb960fb6b2445df53ff3bb044125fa5d7b561dc2751bea973c65508e5320a"
+    },
+    {
+      "ruta": "tests/ar/lectura.test.ts",
+      "sha256": "e610381b4db211a1e83978c93d6e0098ce5ff9bdf0dbe396fdca24b5465175c4"
+    },
+    {
+      "ruta": "tests/ar/modelo.test.ts",
+      "sha256": "d57fc9290656c5d253302245b3200732d8b3a594b6de6fa37cd8242f7f39761f"
+    },
+    {
+      "ruta": "tests/ar/narraciones.test.ts",
+      "sha256": "ee7440c197bc61ce0bd35df981368cc4ab7582e681f9d6304e0d5a53912dcb15"
+    },
+    {
+      "ruta": "tests/ar/recursos.test.ts",
+      "sha256": "7b30e25c459c5f1d5e66728b4735e53838ae26dd782a25066363d6505aa8b28d"
+    },
+    {
+      "ruta": "tests/offline/almacenamiento.test.ts",
+      "sha256": "c5681a910f8d4f18051e96ad87b32e46a7b3494beb46ac13911fe376a7fe0c7f"
+    },
+    {
+      "ruta": "tests/offline/aplicacion.test.ts",
+      "sha256": "3c9a516197c620fa198bddee04a715c05d9531c55859e281ef8b9abd0f849354"
+    },
+    {
+      "ruta": "tests/offline/catalogo.test.ts",
+      "sha256": "cdf786aba2be687ec4df5fc4373b6aad9c723670d7bbf950deca2aafc1c2c062"
+    },
+    {
+      "ruta": "tests/offline/paquetes.test.ts",
+      "sha256": "12d8cd9c687e4a059e6682a9c161974eda7a636db91c724c6741f82ff2ead9ff"
+    },
+    {
+      "ruta": "tests/offline/progreso.test.ts",
+      "sha256": "55446f46897273f5e609a79e0efe74615533c31e26040d5ab125909c4a34c629"
+    },
+    {
+      "ruta": "tests/offline/telemetria.test.ts",
+      "sha256": "835b72876236a4a9c391f11dbc907f44385b4950c8b967b6ed1d8967bdc7cbdd"
+    },
+    {
+      "ruta": "tests/pwa/manifest.test.ts",
+      "sha256": "af3be799b4781ec9a15a4e5976c3f6af7bc7cc7d3220cc52867bd4c459550d44"
+    },
+    {
+      "ruta": "tests/server/cms-http.mjs",
+      "sha256": "3cc7c08cc8677fac21e0b8a2f4af1dba36c2f72a611b88eb178b7b7ce666897c"
+    },
+    {
+      "ruta": "tests/server/estaciones.test.ts",
+      "sha256": "e7ab38803336aafc0ab60a9b18d264c7b281777f2e21c5e916ab85a917021756"
+    },
+    {
+      "ruta": "tests/server/fixture-metricas.mjs",
+      "sha256": "6106f62906715c976aa2fb36f72b8667e7e37eaba840854b3b35398b3636821a"
+    },
+    {
+      "ruta": "tests/server/http-smoke.mjs",
+      "sha256": "e0590f540e596d640e668130b9d2b35f760e4025470cd5efa8f9234bbd2a6a22"
+    },
+    {
+      "ruta": "tests/server/metricas.test.ts",
+      "sha256": "3e89b9d637a2a16ccd7e15a213b4455c193611f1b68a91a49f983e6b4e26a1fe"
+    },
+    {
+      "ruta": "tests/server/seguridad.test.ts",
+      "sha256": "f1307d1d7e18d6a07fe680de7fe35effc91fb35c18282089d909b6aa479f4c88"
+    },
+    {
+      "ruta": "tests/server/servidor-dashboard.mjs",
+      "sha256": "7fa6eed4e82e16c4402824cddff07c70fc11cf8238ce9e770e9892b1340fed48"
+    },
+    {
+      "ruta": "tsconfig.json",
+      "sha256": "e7cf6cc47eea873f00a0e5ba627a594988f66c4dfbdc11ab7990905f46690266"
+    }
+  ]
+}

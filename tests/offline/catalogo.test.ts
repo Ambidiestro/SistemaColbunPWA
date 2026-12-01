@@ -3,6 +3,24 @@ import { afterEach, beforeEach, mock, test } from 'node:test'
 import { activarCatalogo, leerCatalogoLocal, obtenerCatalogoPublicado, actualizarTargetsQr } from '../../lib/offline/catalogo.ts'
 import { estaciones } from '../../shared/estaciones.ts'
 import { recursosDeEstacion } from '../../shared/narraciones.ts'
+import { esUrlRecurso, urlRecursoVersionado } from '../../shared/recursos.ts'
+
+test('los modelos reemplazados requieren bytes de la revisión nueva y conservan sus audios', async () => {
+  for (const id of [2, 3]) {
+    const e = estaciones.find(e => e.id === id)!
+    const url = urlRecursoVersionado(e.urlGlb)
+    assert.notEqual(url, e.urlGlb)
+    assert.ok(esUrlRecurso(new URL(url), 'glb'))
+    assert.ok(!esUrlRecurso(new URL(`${e.urlGlb}?v=otra`), 'glb'))
+    const archivos = recursosDeEstacion(e)
+    assert.equal(archivos[0]!.url, url)
+    assert.equal(archivos.filter(r => r.extension === 'mp3').length, 2)
+    await recursos()
+    almacenes.get('angostura-assets-v1')!.delete(url)
+    await abrir('angostura-assets-v1').put(e.urlGlb, new Response('modelo antiguo'))
+    await assert.rejects(activarCatalogo(estaciones), /incompleta/)
+  }
+})
 
 const almacenes = new Map<string, Map<string, Response>>()
 const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'caches')

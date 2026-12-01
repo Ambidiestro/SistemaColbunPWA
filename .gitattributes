@@ -1,0 +1,2 @@
+# Temporales antiguos ya versionados: excluirlos del archivo de entrega.
+/tmp export-ignore

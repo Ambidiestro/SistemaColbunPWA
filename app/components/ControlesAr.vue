@@ -15,6 +15,8 @@ const props = defineProps<{
   etapaActual: number
   reproduciendo: boolean
   revisionRelato: number
+  libre?: boolean
+  escenarioQuibar?: HTMLElement
 }>()
 const modoGesto = defineModel<'girar' | 'mover'>('modoGesto', { required: true })
 const emit = defineEmits<{
@@ -25,6 +27,7 @@ const emit = defineEmits<{
   reproduccion: [valor: boolean]
   voz: [estado: EstadoVoz]
   repetir: []
+  interludio: [valor: boolean]
 }>()
 const menuAbierto = ref(false)
 const guia = ref<{ cerrar: () => void, reproducir: () => void, pausar: () => void }>()
@@ -48,7 +51,7 @@ watch(() => props.detectado, (valor) => {
   menuAbierto.value = false
 })
 watch(() => props.cargando, (valor) => {
-  if (valor) reconocida.value = false
+  if (valor && !props.libre) reconocida.value = false
 })
 watch(menuAbierto, (valor) => {
   if (valor) establecerReproduccion(false)
@@ -119,6 +122,8 @@ watch(menuAbierto, (valor) => {
         :oculto="!detectado"
         :reproduciendo="reproduciendo"
         :revision="revisionRelato"
+        :escenario-quibar="escenarioQuibar"
+        @interludio="emit('interludio', $event)"
         @voz="emit('voz', $event)"
         @reproduccion="emit('reproduccion', $event)"
         @repetir="emit('repetir')"
@@ -140,7 +145,7 @@ watch(menuAbierto, (valor) => {
       class="flex items-center justify-between gap-3"
     >
       <p class="text-sm text-muted">
-        {{ t(activo ? 'Apunta al QR completo de esta estación.' : 'Activa la cámara para explorar.') }}
+        {{ t(activo ? libre ? 'Escanea el QR de cualquier estación' : 'Apunta al QR completo de esta estación.' : 'Activa la cámara para explorar.') }}
       </p><UButton
         icon="i-lucide-camera"
         class="min-h-12 shrink-0"
@@ -212,6 +217,21 @@ watch(menuAbierto, (valor) => {
         class="mt-4 border-t border-default pt-4"
         @click="menuAbierto = false"
       >
+        <UButton
+          v-if="!libre"
+          to="/explorar"
+          color="neutral"
+          variant="outline"
+          class="mb-3 min-h-11 w-full justify-center"
+        >
+          {{ t('Cambiar a modo libre') }}
+        </UButton>
+        <p
+          v-else
+          class="text-sm text-muted"
+        >
+          {{ t('Escanea otro QR para cambiar de estación') }}
+        </p>
         <slot name="acciones" />
       </div>
     </PanelDialogo>
