@@ -26,6 +26,7 @@ const provisional = computed(() => configuracion.value?.recursoProvisional === s
 const emit = defineEmits<{
   salir: []
   detectado: [idEstacion: number]
+  explorado: [idEstacion: number]
   perdido: [idEstacion: number]
   error: [mensaje: string]
 }>()
@@ -122,15 +123,17 @@ const voz = ref<EstadoVoz>('sin-audio')
 const modoGesto = ref<'girar' | 'mover'>('girar')
 const modoAnclaje = ref<'camara' | 'marcador'>(configuracion.value?.anclaje ?? 'camara')
 const reconocida = ref(false)
+const vistaSinQr = ref(false)
+const elegirEstacion = ref(false)
 const recuperando = ref(false)
 const cargando = computed(() => estado.value === 'cargando')
 const activo = computed(() => ['buscando', 'detectado'].includes(estado.value))
 const estadoTexto = computed(() => ({
   listo: 'Activa la cámara para comenzar.',
-  cargando: 'Preparando el modelo y la cámara…',
+  cargando: vistaSinQr.value ? 'Preparando el modelo 3D…' : 'Preparando el modelo y la cámara…',
   buscando: libre.value ? 'Escanea el QR de cualquier estación' : 'Apunta al QR de esta estación',
-  detectado: libre.value ? 'Escanea otro QR para cambiar de estación' : modoAnclaje.value === 'camara' ? 'Puedes apartar la cámara del QR' : recuperando.value ? 'Recuperando el QR…' : 'Sigue el QR con la cámara',
-  pausado: 'Cámara apagada. Puedes reanudar la experiencia.',
+  detectado: vistaSinQr.value ? 'Vista 3D sin QR · Arrastra para explorar' : libre.value ? 'Escanea otro QR para cambiar de estación' : modoAnclaje.value === 'camara' ? 'Puedes apartar la cámara del QR' : recuperando.value ? 'Recuperando el QR…' : 'Sigue el QR con la cámara',
+  pausado: vistaSinQr.value ? 'Vista 3D en pausa. Puedes reanudarla sin cámara.' : 'Cámara apagada. Puedes reanudar la experiencia.',
   error: mensaje.value
 })[estado.value])
 let sesion: Sesion | undefined
@@ -241,9 +244,11 @@ function detener() {
   if (actual.modelUrl) URL.revokeObjectURL(actual.modelUrl)
 }
 
-async function iniciar() {
+async function iniciar(sinQr = false) {
   if (cargando.value || document.hidden) return
   detener()
+  vistaSinQr.value = sinQr
+  if (sinQr) modoAnclaje.value = 'camara'
   const actual: Sesion = { abort: new AbortController() }
   sesion = actual
   const { signal } = actual.abort
@@ -256,16 +261,19 @@ async function iniciar() {
   mensaje.value = ''
   aviso.value = ''
   try {
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    if (!sinQr && (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)) {
       throw new Error('La cámara requiere HTTPS y un navegador compatible.')
     }
     if (!catalogo.length || catalogo.some(e => !presentaciones[e.id])) throw new Error('Estación no encontrada.')
-    await cargarMotorAr()
+    await cargarMotorAr(!sinQr)
     signal.throwIfAborted()
     const buffers: ArrayBuffer[] = []
-    for (const estacion of catalogo) buffers.push(await leerRecursoAr(validarUrlAr(estacion.urlMind, 'mind'), signal))
-    const { Compiler } = (window as unknown as { MINDAR: { IMAGE: { Compiler: new () => CompiladorTargets } } }).MINDAR.IMAGE
-    const targets = libre.value ? combinarTargets(Compiler, buffers) : buffers[0]!
+    let targets: ArrayBuffer | undefined
+    if (!sinQr) {
+      for (const estacion of catalogo) buffers.push(await leerRecursoAr(validarUrlAr(estacion.urlMind, 'mind'), signal))
+      const { Compiler } = (window as unknown as { MINDAR: { IMAGE: { Compiler: new () => CompiladorTargets } } }).MINDAR.IMAGE
+      targets = libre.value ? combinarTargets(Compiler, buffers) : buffers[0]!
+    }
     signal.throwIfAborted()
 
     const scene = document.createElement('a-scene') as Escena
@@ -284,7 +292,7 @@ async function iniciar() {
     camera.setAttribute('wasd-controls', 'enabled: false')
     const anchor = document.createElement('a-entity') as Ancla
     // Cada estación tiene su propio .mind: su primer target siempre es el índice 0.
-    anchor.setAttribute('mindar-image-target', 'targetIndex: 0')
+    if (!sinQr) anchor.setAttribute('mindar-image-target', 'targetIndex: 0')
     const contenedor = document.createElement('a-entity') as HTMLElement & { object3D: ObjetoAr }
     if (modoAnclaje.value === 'camara') {
       contenedor.setAttribute('visible', 'false')
@@ -313,7 +321,8 @@ async function iniciar() {
         establecerReproduccion(true)
       } else if (actual.reanudarAlDetectar) establecerReproduccion(true, false)
       actual.reanudarAlDetectar = false
-      emit('detectado', idActivo.value)
+      if (sinQr) emit('explorado', idActivo.value)
+      else emit('detectado', idActivo.value)
     }
     const cargarEstacion = async (indice: number, matriz?: number[]) => {
       actual.cargaModelo?.abort()
@@ -351,7 +360,7 @@ async function iniciar() {
       actual.modelUrl = undefined
       seguimiento = crearSeguimiento(three)
       aplicada = null
-      anchor.components['mindar-image-target'].updateWorldMatrix(null)
+      anchor.components['mindar-image-target']?.updateWorldMatrix(null)
       if (dimensiones[indice]) anchor.components['mindar-image-target'].setupMarker(dimensiones[indice]!)
       if (matriz) seguimiento.recibir(matriz, performance.now())
       let blob: string | undefined
@@ -385,7 +394,7 @@ async function iniciar() {
       } catch (error) {
         if (!carga.signal.aborted) {
           cambiandoModelo.value = false
-          if (!libre.value) throw error
+          if (!libre.value || sinQr) throw error
           aviso.value = 'No se pudo cargar esta estación. Comprueba las descargas y vuelve a escanear.'
           targetFallido = indice
           indiceTarget = -1
@@ -395,54 +404,60 @@ async function iniciar() {
         if (blob) URL.revokeObjectURL(blob)
       }
     }
-    if (!libre.value) await cargarEstacion(0)
+    if (!libre.value || sinQr) await cargarEstacion(Math.max(0, catalogo.findIndex(e => e.id === idActivo.value)))
     signal.throwIfAborted()
 
-    const video = document.createElement('video')
-    actual.video = video
-    video.muted = true
-    video.playsInline = true
-    video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0'
-    superficie.value!.prepend(video)
-    video.srcObject = await capturarCamara(signal)
-    await video.play()
-    signal.throwIfAborted()
-    video.width = video.videoWidth
-    video.height = video.videoHeight
+    let video: HTMLVideoElement | undefined
+    let controller: Controlador | undefined
+    if (!sinQr) {
+      video = document.createElement('video')
+      actual.video = video
+      video.muted = true
+      video.playsInline = true
+      video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0'
+      superficie.value!.prepend(video)
+      video.srcObject = await capturarCamara(signal)
+      await video.play()
+      signal.throwIfAborted()
+      video.width = video.videoWidth
+      video.height = video.videoHeight
 
-    const { Controller } = (window as unknown as {
-      MINDAR: { IMAGE: { Controller: new (options: Record<string, unknown>) => Controlador } }
-    }).MINDAR.IMAGE
-    const elegirTarget = crearSelectorTarget()
-    const controller = new Controller({
-      inputWidth: video.videoWidth, inputHeight: video.videoHeight, maxTrack: 1,
-      ...CONFIG_SEGUIMIENTO,
-      onUpdate: (data: Actualizacion) => {
-        if (signal.aborted || data.type !== 'updateMatrix' || data.targetIndex === undefined) return
-        const indice = data.targetIndex
-        if (!data.worldMatrix && indice === targetFallido) targetFallido = -1
-        if (indice === indiceTarget) seguimiento.recibir(data.worldMatrix ?? null, performance.now())
-        if (libre.value && catalogo[indice] && indice !== indiceTarget && indice !== targetFallido && !fichaAbierta.value
-          && elegirTarget(indice, !!data.worldMatrix, performance.now())) void cargarEstacion(indice, data.worldMatrix!)
-      }
-    })
-    actual.controller = controller
-    const { dimensions } = controller.addImageTargetsFromBuffer(targets)
-    dimensiones = dimensions
-    if (dimensions.length !== catalogo.length) throw new Error('Los QR no coinciden con el catálogo.')
-    anchor.components['mindar-image-target'].setupMarker(dimensions[0]!)
+      const { Controller } = (window as unknown as {
+        MINDAR: { IMAGE: { Controller: new (options: Record<string, unknown>) => Controlador } }
+      }).MINDAR.IMAGE
+      const elegirTarget = crearSelectorTarget()
+      controller = new Controller({
+        inputWidth: video.videoWidth, inputHeight: video.videoHeight, maxTrack: 1,
+        ...CONFIG_SEGUIMIENTO,
+        onUpdate: (data: Actualizacion) => {
+          if (signal.aborted || data.type !== 'updateMatrix' || data.targetIndex === undefined) return
+          const indice = data.targetIndex
+          if (!data.worldMatrix && indice === targetFallido) targetFallido = -1
+          if (indice === indiceTarget) seguimiento.recibir(data.worldMatrix ?? null, performance.now())
+          if (libre.value && catalogo[indice] && indice !== indiceTarget && indice !== targetFallido && !fichaAbierta.value
+            && elegirTarget(indice, !!data.worldMatrix, performance.now())) void cargarEstacion(indice, data.worldMatrix!)
+        }
+      })
+      actual.controller = controller
+      const { dimensions } = controller.addImageTargetsFromBuffer(targets!)
+      dimensiones = dimensions
+      if (dimensions.length !== catalogo.length) throw new Error('Los QR no coinciden con el catálogo.')
+      anchor.components['mindar-image-target'].setupMarker(dimensions[0]!)
+    }
     const resize = () => {
       if (signal.aborted || !superficie.value) return
       const { clientWidth: width, clientHeight: height } = superficie.value
       if (!width || !height) return
       scene.resize()
-      const p = controller.getProjectionMatrix()
-      const renderedHeight = video.videoHeight * Math.max(width / video.videoWidth, height / video.videoHeight)
-      Object.assign(scene.camera, {
-        aspect: width / height,
-        fov: 2 * Math.atan(height / renderedHeight / p[5]!) * 180 / Math.PI,
-        near: p[14]! / (p[10]! - 1), far: p[14]! / (p[10]! + 1)
-      })
+      if (controller && video) {
+        const p = controller.getProjectionMatrix()
+        const renderedHeight = video.videoHeight * Math.max(width / video.videoWidth, height / video.videoHeight)
+        Object.assign(scene.camera, {
+          aspect: width / height,
+          fov: 2 * Math.atan(height / renderedHeight / p[5]!) * 180 / Math.PI,
+          near: p[14]! / (p[10]! - 1), far: p[14]! / (p[10]! + 1)
+        })
+      } else Object.assign(scene.camera, { aspect: width / height, fov: 45, near: 0.01, far: 1000 })
       scene.camera.updateProjectionMatrix()
       const proyeccion = scene.camera.projectionMatrix.elements
       // Reserva el suelo del presentador y los controles superiores, sin achicar
@@ -485,7 +500,7 @@ async function iniciar() {
       recuperando.value = lectura.recuperando
       if (lectura.matriz !== aplicada) {
         aplicada = lectura.matriz
-        anchor.components['mindar-image-target'].updateWorldMatrix(aplicada)
+        anchor.components['mindar-image-target']?.updateWorldMatrix(aplicada)
       }
       if (ahora - ultimoPunto >= 50) {
         ultimoPunto = ahora
@@ -506,12 +521,15 @@ async function iniciar() {
       estado.value = 'buscando'
       emit('perdido', idActivo.value)
     }, { signal })
-    controller.dummyRun(video)
+    if (controller && video) controller.dummyRun(video)
     if (scene.canvas) activarGestos(scene.canvas, { girar: (x, y) => actual.presentacion?.girar(x, y), acercar: f => actual.presentacion?.acercar(f), mover: (x, y) => actual.presentacion?.mover(x, y) }, signal, () => estado.value === 'detectado', () => modoGesto.value, (x, y) => {
       if (actual.informacion?.contiene(x, y, scene.camera)) void abrirFicha()
     })
-    estado.value = 'buscando'
-    controller.processVideo(video)
+    if (sinQr) detectar()
+    else if (controller && video) {
+      estado.value = 'buscando'
+      controller.processVideo(video)
+    }
   } catch (error) {
     if (sesion !== actual || signal.aborted) return
     detener()
@@ -521,6 +539,22 @@ async function iniciar() {
       : error instanceof Error ? error.message : 'No se pudo iniciar la experiencia AR.'
     emit('error', mensaje.value)
   }
+}
+
+function abrirSinQr(id = idActivo.value) {
+  if (cargando.value) return
+  const estacion = props.catalogoLibre?.find(e => e.id === id)
+  if (libre.value && !estacion) return
+  if (estacion) seleccionada.value = estacion
+  elegirEstacion.value = false
+  void iniciar(true)
+}
+
+function solicitarSinQr() {
+  if (libre.value) {
+    establecerReproduccion(false)
+    elegirEstacion.value = true
+  } else abrirSinQr()
 }
 
 function prepararRelato() {
@@ -714,7 +748,7 @@ onBeforeUnmount(() => {
         <span :class="estado === 'detectado' && $style.detectada" />{{ t(cambiandoModelo ? 'Cargando la estación…' : estadoTexto) }}
       </p>
       <div
-        v-if="activo && reconocida"
+        v-if="activo && reconocida && !vistaSinQr"
         :class="$style.anclaje"
         role="group"
         :aria-label="t('Posición del modelo')"
@@ -758,10 +792,10 @@ onBeforeUnmount(() => {
           {{ t(libre ? "Cuatro estaciones, una cámara" : "Una nueva forma de mirar") }}
         </h2>
         <p class="mt-3 max-w-sm text-sm leading-relaxed text-slate-300">
-          {{ t("Activa la cámara y encuadra el QR completo, con buena luz y sin reflejos. Tras reconocerlo, elige Fijo en pantalla o Seguir QR.") }}
+          {{ t(vistaSinQr ? "Explora el modelo sin cámara. Puedes girarlo, acercarte y escuchar a Quibar." : "Activa la cámara y encuadra el QR completo, con buena luz y sin reflejos. Tras reconocerlo, elige Fijo en pantalla o Seguir QR.") }}
         </p>
         <p class="mt-5 max-w-sm text-xs text-slate-400">
-          {{ t("La cámara se procesa en tu dispositivo. No enviamos imágenes.") }}
+          {{ t(vistaSinQr ? "La vista 3D usa los recursos guardados del recorrido." : "La cámara se procesa en tu dispositivo. No enviamos imágenes.") }}
         </p>
         <p
           v-if="cargando || estado === 'error' || estado === 'pausado'"
@@ -799,25 +833,70 @@ onBeforeUnmount(() => {
         :reproduciendo="reproduciendo"
         :revision-relato="revisionRelato"
         :escenario-quibar="escenarioQuibar"
+        :sin-qr="vistaSinQr"
         @interludio="enPaseo = $event"
         @etapa="cambiarEtapa"
         @reproduccion="establecerReproduccion"
         @voz="cambiarVoz"
         @repetir="irAEtapa(etapaActual)"
         @restablecer="restablecerVista"
-        @iniciar="iniciar"
+        @iniciar="iniciar(vistaSinQr)"
         @salir="salir"
       >
         <template #acciones>
           <slot name="acciones" />
         </template>
       </ControlesAr>
+      <div
+        v-if="!cargando"
+        class="mt-2 flex flex-wrap justify-center gap-2"
+      >
+        <UButton
+          v-if="!vistaSinQr || !activo || libre"
+          icon="i-lucide-box"
+          variant="outline"
+          class="min-h-11"
+          @click="solicitarSinQr"
+        >
+          {{ t(vistaSinQr && libre ? 'Cambiar estación' : 'No puedo escanear · Ver en 3D') }}
+        </UButton>
+        <UButton
+          v-if="vistaSinQr"
+          icon="i-lucide-scan-line"
+          color="neutral"
+          variant="outline"
+          class="min-h-11"
+          @click="iniciar(false)"
+        >
+          {{ t('Volver a escanear QR') }}
+        </UButton>
+      </div>
       <NuxtLink
         v-if="!libre && estado === 'listo'"
         to="/explorar"
         class="mt-3 block text-center text-sm font-bold text-primary"
       >{{ t('¿Prefieres escanear cualquier estación? Modo libre') }}</NuxtLink>
     </div>
+    <PanelDialogo
+      v-model="elegirEstacion"
+      :titulo="t('Elige una estación sin QR')"
+    >
+      <p class="mb-4 text-sm text-muted">
+        {{ t('Abre sus modelos y narraciones sin cámara. Tu pasaporte no cambia en modo libre.') }}
+      </p>
+      <div class="grid gap-3">
+        <UButton
+          v-for="estacion in catalogoLibre"
+          :key="estacion.id"
+          icon="i-lucide-box"
+          variant="outline"
+          class="min-h-12 whitespace-normal text-left"
+          @click="abrirSinQr(estacion.id)"
+        >
+          {{ t(estacion.nombre) }}
+        </UButton>
+      </div>
+    </PanelDialogo>
     <PanelDialogo
       v-model="fichaAbierta"
       :titulo="t(ficha?.titulo || 'Información de la etapa')"
@@ -890,5 +969,6 @@ onBeforeUnmount(() => {
 .escaner { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 1.5rem; border: 1px solid #00b2e650; background: #00b2e612; color: #73d6f2; }
 .panel { width: 100%; padding: .65rem max(1rem, calc((100% - 1100px) / 2)); background: var(--ui-bg-elevated); border-top: 1px solid var(--ui-border); }
 @media (max-width: 760px) { .cabecera { padding: .5rem .75rem; gap: .35rem; } .panel { padding: .5rem .75rem; } }
+@media (max-width: 359px) { .cabecera :global(.brand-kicker) { font-size: .5rem; letter-spacing: .08em; white-space: nowrap; } }
 @media (max-height: 450px) and (orientation: landscape) { .cabecera { padding: .25rem .75rem; } .cabecera > div:first-child { display: flex; align-items: center; gap: .75rem; } .panel { padding: .25rem .75rem; } .espera { padding: .5rem; } .escaner { display: none; } .espera h2 { margin-top: 0; font-size: 1.1rem; } .espera p { margin-top: .35rem; } }
 </style>

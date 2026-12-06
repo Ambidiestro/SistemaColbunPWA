@@ -55,6 +55,7 @@ useSeoMeta({ title: () => `${estacion.value.nombre} | Angostura AR` })
       :url-glb="estacion.urlGlb"
       :url-mind="estacion.urlMind"
       @detectado="marcarVisita"
+      @explorado="marcarVisita"
       @salir="salida?.solicitar()"
     >
       <template #acciones>

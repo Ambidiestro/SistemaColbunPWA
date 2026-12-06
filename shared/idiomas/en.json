@@ -602,5 +602,19 @@
   "Estegosaurio": "Stegosaur",
   "Humano moderno": "Modern human",
   "Texto disponible": "Text available",
-  "Caminando…": "Walking…"
+  "Caminando…": "Walking…",
+  "Preparando el modelo 3D…": "Preparing the 3D model…",
+  "Vista 3D sin QR · Arrastra para explorar": "3D view without QR · Drag to explore",
+  "Vista 3D en pausa. Puedes reanudarla sin cámara.": "3D view paused. Resume without a camera.",
+  "Explora el modelo sin cámara. Puedes girarlo, acercarte y escuchar a Quibar.": "Explore without a camera. Rotate, zoom in and listen to Quibar.",
+  "La vista 3D usa los recursos guardados del recorrido.": "The 3D view uses the saved tour resources.",
+  "No puedo escanear · Ver en 3D": "Can't scan · View in 3D",
+  "Cambiar estación": "Change station",
+  "Volver a escanear QR": "Return to QR scanning",
+  "Elige una estación sin QR": "Choose a station without QR",
+  "Abre sus modelos y narraciones sin cámara. Tu pasaporte no cambia en modo libre.": "Open models and narration without a camera. Free mode does not change your passport.",
+  "Explora el modelo sin cámara.": "Explore the model without a camera.",
+  "Reanudar vista 3D": "Resume 3D view",
+  "Abrir vista 3D": "Open 3D view",
+  "Reiniciar vista 3D": "Restart 3D view"
 }

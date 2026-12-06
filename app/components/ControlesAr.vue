@@ -16,6 +16,7 @@ const props = defineProps<{
   reproduciendo: boolean
   revisionRelato: number
   libre?: boolean
+  sinQr?: boolean
   escenarioQuibar?: HTMLElement
 }>()
 const modoGesto = defineModel<'girar' | 'mover'>('modoGesto', { required: true })
@@ -145,7 +146,7 @@ watch(menuAbierto, (valor) => {
       class="flex items-center justify-between gap-3"
     >
       <p class="text-sm text-muted">
-        {{ t(activo ? libre ? 'Escanea el QR de cualquier estación' : 'Apunta al QR completo de esta estación.' : 'Activa la cámara para explorar.') }}
+        {{ t(sinQr ? 'Explora el modelo sin cámara.' : activo ? libre ? 'Escanea el QR de cualquier estación' : 'Apunta al QR completo de esta estación.' : 'Activa la cámara para explorar.') }}
       </p><UButton
         icon="i-lucide-camera"
         class="min-h-12 shrink-0"
@@ -153,7 +154,7 @@ watch(menuAbierto, (valor) => {
         :disabled="cargando"
         @click="emit('iniciar')"
       >
-        {{ t(activo ? 'Reiniciar cámara' : pausado ? 'Reanudar cámara' : 'Iniciar cámara') }}
+        {{ t(sinQr ? pausado ? 'Reanudar vista 3D' : 'Abrir vista 3D' : activo ? 'Reiniciar cámara' : pausado ? 'Reanudar cámara' : 'Iniciar cámara') }}
       </UButton>
     </div>
     <PanelDialogo
@@ -211,7 +212,7 @@ watch(menuAbierto, (valor) => {
         class="mt-2 min-h-12 w-full justify-center"
         @click="reiniciar"
       >
-        {{ t("Reiniciar cámara") }}
+        {{ t(sinQr ? 'Reiniciar vista 3D' : 'Reiniciar cámara') }}
       </UButton>
       <div
         class="mt-4 border-t border-default pt-4"

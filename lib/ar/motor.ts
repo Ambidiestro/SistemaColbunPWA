@@ -4,6 +4,7 @@ import { respuestaCompleta, buscarRecursoGuardado } from '../offline/almacenamie
 
 export const archivosMotorAr = [aframeUrl, mindarUrl] as const
 let carga: Promise<void> | undefined
+let seguimiento: Promise<void> | undefined
 
 export async function verificarMotorAr() {
   for (const url of archivosMotorAr) {
@@ -36,14 +37,24 @@ function cargarScript(url: string) {
   })
 }
 
-export function cargarMotorAr() {
+export async function cargarMotorAr(conSeguimiento = true) {
   carga ??= (async () => {
     const globals = window as unknown as { AFRAME?: unknown, MINDAR?: { IMAGE?: unknown } }
     if (!globals.AFRAME) await cargarScript(aframeUrl)
-    if (!globals.MINDAR?.IMAGE) await cargarScript(mindarUrl)
   })().catch((error: unknown) => {
     carga = undefined
     throw error
   })
-  return carga
+  await carga
+  // El visor de respaldo no necesita cámara ni reconocimiento de marcadores.
+  if (conSeguimiento) {
+    seguimiento ??= (async () => {
+      const globals = window as unknown as { MINDAR?: { IMAGE?: unknown } }
+      if (!globals.MINDAR?.IMAGE) await cargarScript(mindarUrl)
+    })().catch((error: unknown) => {
+      seguimiento = undefined
+      throw error
+    })
+    await seguimiento
+  }
 }
